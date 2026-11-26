@@ -11,6 +11,11 @@ dops_cli: cd drupal-ops-toolkit && npx dops
 env_file: ~/.config/dops/<project>.env
 output_language: en
 
+## Client workspace
+
+client_dir: ~/work/<client>/ops
+chat_source:
+
 ## Tracker
 
 tracker_url:

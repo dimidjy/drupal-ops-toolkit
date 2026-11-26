@@ -3,3 +3,19 @@ node_modules
 coverage
 package-lock.json
 python/**/.venv
+
+# Third-party skills, kept as published (claude/THIRD_PARTY_NOTICES.md)
+claude/skills/drupal-at-your-fingertips
+claude/skills/drupal-config-mgmt
+claude/skills/drupal-config-reconcile
+claude/skills/drupal-contrib-mgmt
+claude/skills/drupal-ddev
+claude/skills/drupal-deploy-safety
+claude/skills/drupal-testing
+claude/skills/drupal-performance
+claude/skills/drupal-views-patterns
+claude/skills/ivangrynenko-cursorrules-drupal
+claude/skills/drupal-api-endpoints
+claude/skills/drupal-search-api
+claude/skills/drupal-simple-oauth
+claude/skills/drupal-mail

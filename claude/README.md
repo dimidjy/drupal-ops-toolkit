@@ -4,23 +4,51 @@ Skills I use with Claude Code on Drupal projects. They sit on top of the
 toolkit (`dops visual` for screenshots) and read everything project-specific
 from a profile file in the project, so the plugin itself stays generic.
 
-| Skill                                       | What it does                                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `/dops:setup`                               | Connects a project: profile, `CLAUDE.local.md`, git exclude, secrets file, visual URL set               |
-| `dops:task-history`                         | Why something behaves as it does: ticket chain, commits, verdict (bug or changed requirement)           |
-| `dops:jira-fetch`                           | Read-only Jira tickets and epics as markdown, with every comment                                        |
-| `dops:ticket-recap`                         | What a finished ticket changed, from git history, as an English report                                  |
-| `dops:drush-command-audit`                  | Risk review of a custom drush command before it runs outside local                                      |
-| `dops:deploy-prep`                          | Builds the ticket branch from the production base as one commit, resolves conflicts, lists deploy steps |
-| `dops:task-report`                          | Chat-ready English report with a fixed shape and a Deploy info block                                    |
-| `dops:pipelines`                            | Writes pipeline and environment files by the project's rules and checks them with a dry run             |
-| `dops:test-content`                         | Test pages and redirects on non-production environments through the back office                         |
-| `dops:qa-start`, `dops:qa-check`            | Visual baseline before a change, after capture, diff and triage                                         |
-| `/dops:ticket-start`, `/dops:ticket-finish` | Run the skills above as one flow at the start and the end of a ticket                                   |
-| `dops:drupal-gotchas`                       | Known fixes for caches, Varnish, patches, config imports and Playwright                                 |
+| Skill                                       | What it does                                                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/dops:setup`                               | Connects a project: profile, client workspace, `CLAUDE.local.md`, git exclude, secrets file, visual URL set |
+| `dops:brief`                                | A ticket's context in the client workspace: verbatim sources and a short brief (ask, why, who decides)      |
+| `/dops:conventions`                         | How code is written in the client's projects, with example paths, into `conventions.md`                     |
+| `dops:task-history`                         | Why something behaves as it does: ticket chain, commits, verdict (bug or changed requirement)               |
+| `dops:jira-fetch`                           | Read-only Jira tickets and epics as markdown, with every comment                                            |
+| `dops:ticket-recap`                         | What a finished ticket changed, from git history, as an English report                                      |
+| `dops:drush-command-audit`                  | Risk review of a custom drush command before it runs outside local                                          |
+| `dops:deploy-prep`                          | Builds the ticket branch from the production base as one commit, resolves conflicts, lists deploy steps     |
+| `dops:task-report`                          | Chat-ready English report with a fixed shape and a Deploy info block                                        |
+| `dops:pipelines`                            | Writes pipeline and environment files by the project's rules and checks them with a dry run                 |
+| `dops:test-content`                         | Test pages and redirects on non-production environments through the back office                             |
+| `dops:qa-start`, `dops:qa-check`            | Visual baseline before a change, after capture, diff and triage                                             |
+| `/dops:ticket-start`, `/dops:ticket-finish` | Run the skills above as one flow at the start and the end of a ticket (start: brief, history, baseline)     |
+| `dops:drupal-gotchas`                       | Known fixes for caches, Varnish, patches, config imports and Playwright                                     |
 
-Skill instructions are written in Ukrainian, the language I work in. Everything
-they produce (code, commits, reports) is in English.
+My skills are written in Ukrainian, the language I work in. Everything they
+produce (code, commits, reports) is in English.
+
+## Drupal knowledge
+
+Reference skills that Claude loads when the task calls for them. They are
+third-party, copied unchanged; sources and licenses are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+| Skill                                  | When it helps                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------- |
+| `dops:drupal-at-your-fingertips`       | Core API: services, hooks, plugins, entities, forms, routes, Twig, caching, queries |
+| `dops:drupal-config-mgmt`              | Exporting and importing config, Config Split, single config objects                 |
+| `dops:drupal-config-reconcile`         | Config drift between local and a deployed environment, item by item                 |
+| `dops:drupal-contrib-mgmt`             | Contrib updates, Composer patches, major upgrades, contributing back                |
+| `dops:drupal-deploy-safety`            | Update hooks, deploy order, what passes locally and breaks on deploy                |
+| `dops:drupal-ddev`                     | DDEV commands, databases, Xdebug, recovery                                          |
+| `dops:drupal-testing`                  | PHPUnit and DTT, bootstrap levels, regression tests                                 |
+| `dops:drupal-performance`              | Query counts, cache metadata, slow pages                                            |
+| `dops:drupal-views-patterns`           | Views mechanics, and when not to use a View                                         |
+| `dops:drupal-api-endpoints`            | Custom endpoints, webhooks, JSON:API filters                                        |
+| `dops:drupal-search-api`               | Search API indexes, boosting, Solr                                                  |
+| `dops:drupal-simple-oauth`             | OAuth2 tokens, scopes, permissions                                                  |
+| `dops:drupal-mail`                     | Mail locally and in production                                                      |
+| `dops:ivangrynenko-cursorrules-drupal` | Security by OWASP category                                                          |
+
+Their examples use other hosting (Pantheon, Acquia) and remote commands. The
+project profile and [rules.md](rules.md) win over them.
 
 ## Install in a project
 
@@ -44,10 +72,18 @@ Then, in Claude Code, run `/dops:setup`. It creates, all outside git:
 and adds `drupal-ops-toolkit/`, `.claude/` and `CLAUDE.local.md` to
 `.git/info/exclude`.
 
+It also creates the client workspace, one per client and shared by all of
+its sites (default `~/work/<client>/ops`, a private git repository of its
+own): people, glossary, decisions, code conventions and a folder per ticket
+with its brief and sources. `CLAUDE.local.md` imports the conventions, people
+and glossary into every session. Templates:
+[templates/client/](templates/client/), [templates/brief.md](templates/brief.md).
+
 Updates: `git -C drupal-ops-toolkit pull`, then `/reload-plugins` or a new session.
 
 ## Rules for this folder
 
-Nothing about a client or a project goes into tracked files here: no names,
+Third-party skills stay unchanged; my own notes on the same topics go into
+`drupal-gotchas` or a skill of my own. Nothing about a client or a project goes into tracked files here: no names,
 domains, ticket keys, people or credentials. Project values belong in the
 profile; secrets in the env file. Examples use `example.com` and `SHOP-123`.

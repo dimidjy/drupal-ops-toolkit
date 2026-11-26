@@ -6,7 +6,7 @@
     {
       "name": "dops",
       "source": "./claude",
-      "description": "Skills for Drupal tickets: history, Jira, deploy prep, visual QA, test content and reports"
+      "description": "Drupal work with Claude Code: the ticket flow (history, Jira, deploy prep, visual QA, reports) and Drupal knowledge (API, config, updates, testing, performance, security)"
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
   "name": "dops",
   "displayName": "Drupal Ops",
-  "version": "0.1.0",
-  "description": "Skills for Drupal tickets: history, Jira, deploy prep, visual QA, test content and reports",
+  "version": "0.2.0",
+  "description": "Drupal work with Claude Code: the ticket flow (history, Jira, deploy prep, visual QA, reports) and Drupal knowledge (API, config, updates, testing, performance, security)",
   "author": { "name": "dimidjy" },
   "homepage": "https://github.com/dimidjy/drupal-ops-toolkit",
   "repository": "https://github.com/dimidjy/drupal-ops-toolkit",
