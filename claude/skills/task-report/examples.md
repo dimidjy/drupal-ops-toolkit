@@ -20,9 +20,6 @@ The newsletter block now confirms the signup on the page instead of reloading it
 https://staging.example.com/blog
 Fill in the newsletter block in the footer with a valid email, then with "test@".
 
-**Back-office configuration:**
-No configuration needed.
-
 **Impact:**
 
 - The newsletter block on every page that shows it, on all sites.

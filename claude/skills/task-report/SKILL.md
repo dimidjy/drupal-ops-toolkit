@@ -2,7 +2,7 @@
 name: task-report
 description: Готовий до вставки в чат звіт англійською про щойно зроблений тікет у фіксованому форматі (привітання, жирні заголовки, блок Deploy info) і збереження у файл. Використовуй після завершення або передачі тікета, коли прошу звіт для Slack або Teams.
 argument-hint: <ticket-id>
-allowed-tools: Read, Write, Bash, Grep, Glob, AskUserQuestion
+allowed-tools: Read, Write, Bash, Grep, Glob, AskUserQuestion, Skill
 ---
 
 Тікет: $ARGUMENTS
@@ -52,7 +52,7 @@ I'm done with this assignment <tracker_url>/browse/<KEY>
 <URL(s) with a one-line note on what to check, or "Suggested pages to test: ...">
 
 **Back-office configuration:**
-<Concrete steps, or "No configuration needed.">
+<Concrete steps. Omit the whole section when there is nothing to do.>
 
 **Impact:**
 <Which content types, blocks or pages, on which sites. Call out what is explicitly unchanged.>
@@ -70,9 +70,30 @@ I'm done with this assignment <tracker_url>/browse/<KEY>
 - Набір заголовків фіксований: `Root cause:`, `The development/fix:`, `Test URLs:`, `Back-office configuration:`, `Impact:`, `Deploy info:`. Додатковий заголовок лише коли тікет справді цього потребує.
 - Жодних назв коду, функцій, класів чи змінних: лише проста мова.
 - Посилання на тікет — звичайний URL, не markdown-посилання.
-- Коротко: це повідомлення в чат, а не есе.
+- Коротко: це повідомлення в чат, а не есе. Абзац або кілька пунктів на розділ — стеля.
+- Якщо в профілі є `report_max_chars`, це жорсткий ліміт на все повідомлення (наприклад, 2000 для Discord без Nitro). Перевір `wc -m` перед тим, як віддати; якщо більше, скорочуй текст, а не розбивай на кілька повідомлень.
+- `Back-office configuration:` пропускай, коли робити нічого (без рядка «No configuration needed.»).
+- Без розділу «вже перевірено» про локальні чи тестові перевірки: що тестувати, іде лише в `Test URLs:`.
 
-## Крок 3. Збереження
+## Крок 3. Скріншоти
+
+Якщо тікет перевіряли в браузері (локально чи на тестовому середовищі), підготуй скріншоти, які я прикладу до повідомлення:
+
+- Тека: `<client_dir>/tasks/<KEY>/` (поруч із брифом).
+- Назви: `<env>-<viewport>-<state>.png`, наприклад `staging-fr-mobile.png`, `local-fr-mobile-country-selected.png`. Порівнюючи середовища, знімай той самий viewport і той самий стан на кожному.
+- Показуй перевірений результат, а не лише початкову сторінку: виконай дію, про яку тікет (вибрати опцію, відкрити панель, надіслати форму), і знімай після неї.
+- Лише чисті знімки: анонімний перегляд або без admin toolbar, курсор поза меню, перевірений блок ближче до верху, параметр проти кешу в URL.
+- Переглянь кожен знімок перед тим, як віддати; перезніми, якщо меню, toolbar чи popup закриває блок.
+- У повідомленні згадуй знімки в `Test URLs:` лише назвами файлів, одним рядком.
+
+## Крок 3b. Діаграма
+
+Виклич `dops:ticket-diagram` з `<KEY> doc`. Він запише `<client_dir>/tasks/<KEY>/<KEY>-flow.md` англійською і відрендерить PNG поруч зі скріншотами або відповість «no diagram: <reason>» для чисто стильових чи текстових змін.
+
+- Якщо PNG є, додай один рядок у кінці `The development/fix:`: `Diagram: <KEY>-now.png, <KEY>-after-fix.png` (справжні назви файлів). Цей рядок рахується в `report_max_chars`.
+- Наявний `<KEY>-flow.md` бери, лише якщо він уже англійською. Діаграму, зроблену раніше для мене іншою мовою, перемалюй англійською, а стару збережи під іншою назвою.
+
+## Крок 4. Збереження
 
 1. Запиши звіт у `<report_dir>/<KEY>.md` (якщо `report_dir` порожній, то `<client_dir>/tasks/<KEY>/report.md`). Якщо файл уже є з іншим вмістом, спершу спитай: це може бути чернетка.
-2. Встав звіт і в відповідь, готовим до копіювання.
+2. Встав звіт і в відповідь, готовим до копіювання, і перелічи шляхи до всіх PNG, які треба прикласти (скріншоти й діаграми).

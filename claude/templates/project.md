@@ -27,6 +27,7 @@ jira_dump_dir:
 
 report_greeting: Hello @<handle>. :wave:
 report_dir:
+report_max_chars:
 
 ## Local environment
 
