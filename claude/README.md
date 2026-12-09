@@ -65,6 +65,11 @@ claude plugin marketplace add ./drupal-ops-toolkit
 claude plugin install dops@drupal-ops-toolkit --scope local
 ```
 
+With DDEV in Mutagen mode the whole project folder is synced into the web
+container, the toolkit and its `node_modules` included (about 15k files). If
+that is too much, clone the toolkit outside the project and pass its path to
+`/dops:setup`; Claude Code then asks once before it loads `rules.md` from there.
+
 Then, in Claude Code, run `/dops:setup`. It creates, all outside git:
 
 - `.claude/dops/project.md`: the project profile (tracker, branches, deploy commands, local sites)
