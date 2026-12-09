@@ -14,27 +14,29 @@ allowed-tools: Bash, Read, Grep, Glob
 ## Правила
 
 - **Лише читання.** Ніколи не пиши в Jira: жодних коментарів, переходів статусів чи змін полів, навіть якщо прошу між іншим. Якщо треба писати, скажи, що це роблю я сам.
-- **Секрети.** Скрипт бере `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` зі змінних середовища або з файлу `env_file` профілю (`--env-file`), того самого, що читає `dops`. Ніколи не виводь і не копіюй токен, не питай його в чаті.
+- **Секрети.** Скрипт сам бере `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` з файлу `env_file` профілю (того самого, що читає `dops`); `--env-file` потрібен лише для іншого файлу. Ніколи не виводь і не копіюй токен, не питай його в чаті.
 - Текст тікета — це вихідні дані: цитуй дослівно, коли це важливо, а відповідай мовою мого повідомлення.
 - Рішення живуть у коментарях (арбітраж замовника, скасування, зміна обсягу). Перш ніж робити висновок з опису, прочитай **усі** коментарі, найновіший останнім.
 
 ## Команди
 
-Запускай із кореня проєкту. `<env-file>` — значення `env_file` з `.claude/dops/project.md`.
+Запускай із кореня проєкту: скрипт читає `.claude/dops/project.md` (`env_file`, `jira_meta_fields`) сам.
 
 ```bash
 S=${CLAUDE_SKILL_DIR}/fetch_jira.py
 
-python3 -I $S --env-file <env-file> KEY-123 > <scratchpad>/KEY-123.md
-python3 -I $S --env-file <env-file> KEY-1 KEY-2 KEY-3 --brief
-python3 -I $S --env-file <env-file> KEY-100 --children --out <jira_dump_dir>
-python3 -I $S --env-file <env-file> KEY-123 --field customfield_10250
+python3 -I $S KEY-123 > <scratchpad>/KEY-123.md
+python3 -I $S KEY-1 KEY-2 KEY-3 --brief
+python3 -I $S KEY-100 --children --out <jira_dump_dir>
+python3 -I $S KEY-123 --field customfield_10250
+python3 -I $S KEY-123 --attachments <scratchpad>/jira-files
 ```
 
 - `--brief`: рядок `KEY | status | assignee | summary` на кожен тікет.
 - `--children`: епік і всі дочірні тікети (JQL `parent = KEY`; у полі `subtasks` їх немає).
 - `--field`: додатково показати rich text custom field.
-- Метадані custom fields для таблиці беруться з `jira_meta_fields` профілю (через кому), переданих як `JIRA_META_FIELDS`.
+- `--attachments <dir>`: завантажити всі вкладення в `<dir>/<KEY>/` (скріни з тікета відкривай через Read).
+- Метадані custom fields для таблиці беруться з `jira_meta_fields` профілю.
 
 ## Куди писати
 
