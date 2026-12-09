@@ -36,6 +36,7 @@ python3 -I $S KEY-123 --attachments <scratchpad>/jira-files
 - `--children`: епік і всі дочірні тікети (JQL `parent = KEY`; у полі `subtasks` їх немає).
 - `--field`: додатково показати rich text custom field.
 - `--attachments <dir>`: завантажити всі вкладення в `<dir>/<KEY>/` (скріни з тікета відкривай через Read).
+- `--tasks-dir <client_dir>/tasks`: для кожного тікета записати `<KEY>/sources/jira.md` (з датою вивантаження) і його вкладення в `<KEY>/sources/attachments/`.
 - Метадані custom fields для таблиці беруться з `jira_meta_fields` профілю.
 
 ## Куди писати

@@ -12,6 +12,7 @@ Usage:
   python3 -I fetch_jira.py KEY-1 KEY-2 --brief
   python3 -I fetch_jira.py KEY-100 --children --out tickets/
   python3 -I fetch_jira.py KEY-123 --attachments /tmp/jira-files
+  python3 -I fetch_jira.py KEY-1 KEY-2 --tasks-dir ~/work/client/ops/tasks
 """
 import argparse
 import base64
@@ -20,6 +21,7 @@ import os
 import sys
 import urllib.parse
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 MARK_WRAP = {"strong": "**", "em": "_", "code": "`"}
@@ -38,10 +40,21 @@ def load_env_file(path):
     return values
 
 
+PROFILE = Path(".claude", "dops", "project.md")
+
+
+def find_profile():
+    here = Path.cwd().resolve()
+    for folder in (here, *here.parents, Path(__file__).resolve().parents[4]):
+        if (folder / PROFILE).is_file():
+            return folder / PROFILE
+    return None
+
+
 def load_profile(path):
     values = {}
-    file = Path(path)
-    if not file.is_file():
+    file = Path(path) if path else find_profile()
+    if not file or not file.is_file():
         return values
     for raw in file.read_text().splitlines():
         key, sep, value = raw.partition(":")
@@ -78,8 +91,8 @@ def get(path, params=None):
         return json.load(r)
 
 
-def download_attachments(issue, target):
-    folder = Path(target, issue["key"])
+def download_attachments(issue, target, per_key=True):
+    folder = Path(target, issue["key"]) if per_key else Path(target)
     saved = []
     for a in issue["fields"].get("attachment") or []:
         folder.mkdir(parents=True, exist_ok=True)
@@ -275,8 +288,9 @@ def main():
     p = argparse.ArgumentParser(description="Read-only Jira fetch to markdown.")
     p.add_argument("keys", nargs="+")
     p.add_argument("--env-file", help="file with JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN (default: env_file of the profile)")
-    p.add_argument("--profile", default=".claude/dops/project.md", help="dops profile with env_file and jira_meta_fields")
+    p.add_argument("--profile", help="dops profile with env_file and jira_meta_fields (default: .claude/dops/project.md in the current folder, a parent, or the project around the toolkit)")
     p.add_argument("--attachments", help="download every attachment to <dir>/<KEY>/")
+    p.add_argument("--tasks-dir", help="write <dir>/<KEY>/sources/jira.md and its attachments for every ticket")
     p.add_argument("--children", action="store_true", help="also fetch the epic's child tickets")
     p.add_argument("--brief", action="store_true", help="one status line per ticket")
     p.add_argument("--out", help="write <KEY>.md files (plus README.md for an epic) to this dir")
@@ -303,6 +317,14 @@ def main():
             for i in issues:
                 for path in download_attachments(i, a.attachments):
                     print(f"attachment: {path}", file=sys.stderr)
+        if a.tasks_dir:
+            for i, (k, md) in zip(issues, docs):
+                sources = Path(a.tasks_dir).expanduser() / k / "sources"
+                sources.mkdir(parents=True, exist_ok=True)
+                (sources / "jira.md").write_text(f"Fetched: {date.today().isoformat()}\n\n{md}")
+                files = download_attachments(i, sources / "attachments", per_key=False)
+                print(f"{k}: {sources / 'jira.md'}, {len(files)} attachment(s)")
+            continue
         if not a.out:
             print("\n\n".join(md for _, md in docs))
             continue
