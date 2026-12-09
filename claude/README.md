@@ -15,6 +15,7 @@ from a profile file in the project, so the plugin itself stays generic.
 | `dops:drush-command-audit`                  | Risk review of a custom drush command before it runs outside local                                          |
 | `dops:deploy-prep`                          | Builds the ticket branch from the production base as one commit, resolves conflicts, lists deploy steps     |
 | `dops:task-report`                          | Chat-ready English report with a fixed shape and a Deploy info block, screenshots and a diagram             |
+| `dops:ticket-estimate`                      | Solutions and a step-by-step estimate from the ticket, history, code and the local site; chat summary       |
 | `dops:ticket-diagram`                       | Small Mermaid diagrams of what a ticket changes, rendered to PNG and checked                                |
 | `dops:pipelines`                            | Writes pipeline and environment files by the project's rules and checks them with a dry run                 |
 | `dops:test-content`                         | Test pages and redirects on non-production environments through the back office                             |
