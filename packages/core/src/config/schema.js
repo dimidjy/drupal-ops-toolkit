@@ -99,6 +99,13 @@ const uiSuite = z.object({
   httpAuth: httpAuth.optional(),
   /** Other deployments the suite can run against, e.g. { prod: "https://www.example.com" }. */
   environments: z.record(name, z.string().url()).default({}),
+  /**
+   * Specs must import test and expect from @dops/ui-tests/readonly, which aborts
+   * every request except GET, HEAD and OPTIONS. For suites run on shared environments.
+   */
+  readOnly: z.boolean().default(false),
+  /** Path prefixes a read-only suite may still POST to, e.g. "/views/ajax". */
+  readOnlyAllow: z.array(z.string().startsWith('/')).default([]),
 });
 
 export const BROWSERS = /** @type {const} */ (['chromium', 'firefox', 'webkit', 'mobile']);

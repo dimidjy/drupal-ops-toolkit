@@ -40,6 +40,7 @@ import {
   compareDirs,
   forEnvironment,
   writeReport,
+  parseViewport,
 } from '@dops/visual';
 import { formatEvent, formatTestRun } from './output.js';
 
@@ -436,9 +437,10 @@ export function createProgram(overrides = {}) {
    * @param {string} [environment]
    * @param {boolean} [force]
    * @param {string[]} [paths] Pages to capture instead of the set's own list.
+   * @param {{ width: number, height: number }} [viewport] Screen size instead of visual.viewport.
    * @returns {Promise<boolean>} false when a page did not load correctly
    */
-  const capture = async (cfg, setName, label, environment, force = false, paths) => {
+  const capture = async (cfg, setName, label, environment, force = false, paths, viewport) => {
     assertSafeLabel(label);
     const configured = forEnvironment(urlSetOf(cfg, setName), environment);
     const urlSet = paths?.length ? { ...configured, paths } : configured;
@@ -451,7 +453,8 @@ export function createProgram(overrides = {}) {
     ctx.write(
       `${pc.bold(`Capturing ${urlSet.paths.length} pages`)} of ${urlSet.baseUrl} → ${outDir}\n`,
     );
-    const results = await captureSet(urlSet, workDir, cfg.visual, (result) => {
+    const options = viewport ? { ...cfg.visual, viewport } : cfg.visual;
+    const results = await captureSet(urlSet, workDir, options, (result) => {
       const status = result.broken
         ? pc.red(result.status >= 400 ? String(result.status) : 'broken')
         : pc.green(String(result.status));
@@ -462,6 +465,7 @@ export function createProgram(overrides = {}) {
       label,
       environment: environment ?? null,
       baseUrl: urlSet.baseUrl,
+      viewport: options.viewport,
       finishedAt: new Date().toISOString(),
       pages: results.map(({ path, status, broken }) => ({ path, status, broken: broken ?? null })),
     };
@@ -473,6 +477,21 @@ export function createProgram(overrides = {}) {
       ctx.write(pc.red(`${broken.length} of ${results.length} pages did not load correctly\n`));
     }
     return !broken.length;
+  };
+
+  /**
+   * Screen size of an earlier capture, when it recorded one.
+   *
+   * @param {Config} cfg
+   * @param {string} setName
+   * @param {string} [like]
+   * @returns {Promise<{ width: number, height: number } | undefined>}
+   */
+  const likeViewport = async (cfg, setName, like) => {
+    if (!like) return undefined;
+    const file = join(cfg.visual.outputDir, setName, like, 'meta.json');
+    if (!existsSync(file)) return undefined;
+    return JSON.parse(await readFile(file, 'utf8')).viewport ?? undefined;
   };
 
   /**
@@ -596,16 +615,23 @@ export function createProgram(overrides = {}) {
     .option('-e, --env <name>', 'capture one of the environments listed in the URL set')
     .option('--force', 'replace an existing capture with the same label')
     .option('--path <path...>', 'extra pages to capture besides the set, e.g. /events')
-    .option('--like <label>', 'capture the same pages as an earlier capture of the set')
+    .option('--like <label>', 'capture the same pages (and screen size) as an earlier capture')
+    .option(
+      '--viewport <size>',
+      'screen size WIDTHxHEIGHT, e.g. 390x844 (default: visual.viewport)',
+    )
     .action(
       async (
         setName,
-        /** @type {{ label?: string, env?: string, force?: boolean, path?: string[], like?: string }} */ options,
+        /** @type {{ label?: string, env?: string, force?: boolean, path?: string[], like?: string, viewport?: string }} */ options,
       ) => {
         const cfg = await config();
         const label = options.label ?? options.env ?? 'before';
         const paths = await capturePaths(cfg, setName, options.path ?? [], options.like);
-        if (!(await capture(cfg, setName, label, options.env, options.force, paths))) {
+        const viewport = options.viewport
+          ? parseViewport(options.viewport)
+          : await likeViewport(cfg, setName, options.like);
+        if (!(await capture(cfg, setName, label, options.env, options.force, paths, viewport))) {
           process.exitCode = 1;
         }
       },

@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { playwrightConfig, runSuite } from '../src/runner.js';
+import { assertReadOnlySpecs, playwrightConfig, runSuite, suiteRoot } from '../src/runner.js';
 
 const testDir = join(import.meta.dirname, 'fixtures', 'suite');
 
@@ -34,9 +34,11 @@ describe.skipIf(!existsSync(chromium.executablePath()))('runSuite', () => {
   let server;
   let baseUrl = '';
   let aboutTitle = 'About the shop';
+  let posts = 0;
 
   beforeAll(async () => {
     server = createServer((req, res) => {
+      if (req.method === 'POST') posts += 1;
       res.writeHead(200, { 'content-type': 'text/html' });
       res.end(`<h1>${req.url === '/about' ? aboutTitle : 'Home'}</h1>`);
     });
@@ -97,6 +99,35 @@ describe.skipIf(!existsSync(chromium.executablePath()))('runSuite', () => {
     expect(run.status).toBe('cancelled');
   }, 60_000);
 
+  it('runs a read-only suite kept outside the toolkit and blocks posts', async () => {
+    const outputDir = await mkdtemp(join(tmpdir(), 'dops-ui-'));
+    const external = await mkdtemp(join(tmpdir(), 'dops-specs-'));
+    await writeFile(
+      join(external, 'ticket.spec.js'),
+      [
+        "import { expect, test } from '@dops/ui-tests/readonly';",
+        '',
+        "test('reads the page but cannot post', async ({ page }) => {",
+        "  await page.goto('/');",
+        "  await expect(page.locator('h1')).toHaveText('Home');",
+        '  const result = await page.evaluate(() =>',
+        "    fetch('/save', { method: 'POST' }).then((r) => r.status).catch(() => 'blocked'),",
+        '  );',
+        "  expect(result).toBe('blocked');",
+        '});',
+        '',
+      ].join('\n'),
+    );
+    posts = 0;
+    const run = await runSuite(
+      'qa',
+      { ...suite(), testDir: external, readOnly: true, readOnlyAllow: [] },
+      { outputDir, testFile: 'ticket.spec.js' },
+    );
+    expect(run.status).toBe('passed');
+    expect(posts).toBe(0);
+  });
+
   it('lists failing tests with their first error line', async () => {
     aboutTitle = 'Our story';
     const outputDir = await mkdtemp(join(tmpdir(), 'dops-ui-'));
@@ -106,6 +137,20 @@ describe.skipIf(!existsSync(chromium.executablePath()))('runSuite', () => {
     expect(run.failures[0]).toMatchObject({ title: 'pages › about mentions the shop' });
     expect(run.failures[0]?.error).toMatch(/toHaveText/);
   }, 120_000);
+});
+
+describe('read-only suites', () => {
+  it('accepts specs that use the read-only module and refuses the others', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dops-ro-'));
+    await writeFile(join(dir, 'ok.spec.js'), "import { test } from '@dops/ui-tests/readonly';\n");
+    await writeFile(join(dir, 'raw.spec.js'), "import { test } from '@playwright/test';\n");
+    await expect(assertReadOnlySpecs(dir, ['ok.spec.js'])).resolves.toBeUndefined();
+    await expect(assertReadOnlySpecs(dir, ['raw.spec.js'])).rejects.toThrow('read-only suite');
+  });
+
+  it('expands ~ in the suite folder', () => {
+    expect(suiteRoot({ testDir: '~/qa' })).toBe(join(process.env.HOME ?? '', 'qa'));
+  });
 });
 
 describe('run options', () => {

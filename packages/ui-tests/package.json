@@ -5,7 +5,8 @@
   "description": "Run Playwright suites from the config, keep their history, schedule them",
   "type": "module",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./readonly": "./src/readonly.js"
   },
   "dependencies": {
     "@dops/core": "^0.1.0",

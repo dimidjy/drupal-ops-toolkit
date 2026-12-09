@@ -15,3 +15,4 @@ export { compareDirs, diffImages } from './compare.js';
 export { renderReport, writeReport } from './report.js';
 export * from './workspace.js';
 export * from './pairs.js';
+export { parseViewport } from './viewport.js';

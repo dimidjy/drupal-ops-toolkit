@@ -1,9 +1,10 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { join, normalize, relative, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
 import { devices } from '@playwright/test';
 import { summarizeReport } from './results.js';
 
@@ -33,6 +34,60 @@ import { summarizeReport } from './results.js';
 
 const require = createRequire(import.meta.url);
 
+/** Module the specs of a read-only suite take test and expect from. */
+export const READONLY_MODULE = '@dops/ui-tests/readonly';
+
+/**
+ * Absolute folder of a suite; `~` stands for the home folder.
+ *
+ * @param {Pick<UiSuite, 'testDir'>} suite
+ */
+export function suiteRoot(suite) {
+  const dir = suite.testDir.startsWith('~')
+    ? join(homedir(), suite.testDir.slice(1))
+    : suite.testDir;
+  return resolve(dir);
+}
+
+/**
+ * Refuses spec files that do not take test and expect from the read-only module.
+ *
+ * @param {string} root
+ * @param {string[]} files
+ */
+export async function assertReadOnlySpecs(root, files) {
+  for (const file of files) {
+    const source = await readFile(join(root, file), 'utf8');
+    const quoted = [`'${READONLY_MODULE}'`, `"${READONLY_MODULE}"`];
+    const usesFixture = quoted.some((name) => source.includes(name));
+    const usesPlaywright = /['"]@playwright\/test['"]/.test(source);
+    if (!usesFixture || usesPlaywright) {
+      throw new Error(
+        `${file}: a read-only suite takes test and expect from ${READONLY_MODULE}, not @playwright/test`,
+      );
+    }
+  }
+}
+
+/**
+ * Copies spec files kept outside the toolkit into the run folder and links the
+ * toolkit's node_modules there, so their imports resolve.
+ *
+ * @param {string} root
+ * @param {string[]} files
+ * @param {string} runDir
+ */
+async function stageSpecs(root, files, runDir) {
+  const target = join(runDir, 'specs');
+  for (const file of files) {
+    await mkdir(dirname(join(target, file)), { recursive: true });
+    await copyFile(join(root, file), join(target, file));
+  }
+  const modules = resolve(dirname(require.resolve('@playwright/test/cli')), '..', '..');
+  await symlink(modules, join(target, 'node_modules'), 'dir');
+  return target;
+}
+
 /** @param {Date} date */
 export function runId(date = new Date()) {
   return `${date.toISOString().slice(0, 19).replace(/[-:T]/g, '')}-${randomBytes(2).toString('hex')}`;
@@ -53,7 +108,7 @@ export function playwrightConfig(
   { baseUrl = suite.baseUrl, browser = 'chromium' } = {},
 ) {
   const config = {
-    testDir: resolve(suite.testDir),
+    testDir: suiteRoot(suite),
     outputDir: join(runDir, 'artifacts'),
     retries: suite.retries,
     workers: suite.workers,
@@ -93,7 +148,7 @@ export function browserSettings(browser = 'chromium') {
  * @returns {Promise<string[]>}
  */
 export async function listTestFiles(suite) {
-  const root = resolve(suite.testDir);
+  const root = suiteRoot(suite);
   if (!existsSync(root)) return [];
   const entries = await readdir(root, { recursive: true });
   return entries
@@ -109,7 +164,7 @@ export async function listTestFiles(suite) {
  * @param {string} file
  */
 function resolveTestFile(suite, file) {
-  const root = resolve(suite.testDir);
+  const root = suiteRoot(suite);
   const path = resolve(root, normalize(file));
   if (relative(root, path).startsWith('..') || !existsSync(path)) {
     throw new Error(`No test file "${file}" in ${suite.testDir}`);
@@ -173,11 +228,18 @@ export async function runSuite(name, suite, options) {
   try {
     if (!baseUrl) throw new Error(`Unknown environment "${options.environment}"`);
     const args = [require.resolve('@playwright/test/cli'), 'test'];
-    if (options.testFile) args.push(resolveTestFile(suite, options.testFile));
+    const root = suiteRoot(suite);
+    const files = options.testFile
+      ? [relative(root, resolveTestFile(suite, options.testFile))]
+      : await listTestFiles(suite);
+    if (suite.readOnly) await assertReadOnlySpecs(root, files);
+    const outsideToolkit = relative(process.cwd(), root).startsWith('..');
+    const testDir = outsideToolkit ? await stageSpecs(root, files, runDir) : root;
+    if (options.testFile) args.push(join(testDir, files[0]));
     const configFile = join(runDir, 'playwright.config.mjs');
     await writeFile(
       configFile,
-      playwrightConfig(suite, runDir, credentialsFor(suite, env), {
+      playwrightConfig({ ...suite, testDir }, runDir, credentialsFor(suite, env), {
         baseUrl,
         ...(options.browser ? { browser: options.browser } : {}),
       }),
@@ -189,6 +251,9 @@ export async function runSuite(name, suite, options) {
           ...env,
           FORCE_COLOR: '0',
           DOPS_BASE_URL: baseUrl,
+          ...(suite.readOnlyAllow?.length
+            ? { DOPS_READONLY_ALLOW: suite.readOnlyAllow.join(',') }
+            : {}),
           ...(urls.length ? { DOPS_TEST_URLS: urls.join(',') } : {}),
         },
         ...(signal ? { signal } : {}),
