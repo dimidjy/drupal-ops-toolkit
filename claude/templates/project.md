@@ -2,6 +2,7 @@
 
 Format: `key: value`, one per line. Leave a value empty when it does not apply.
 This file lives in the project (`.claude/dops/project.md`), never in the toolkit.
+`dev_branch` may list several branches, comma-separated, the main one first.
 
 ## Project
 
