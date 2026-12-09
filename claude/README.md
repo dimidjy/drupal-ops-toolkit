@@ -71,6 +71,7 @@ Then, in Claude Code, run `/dops:setup`. It creates, all outside git:
 - `CLAUDE.local.md`: imports [rules.md](rules.md) and the profile into every session
 - `~/.config/dops/<project>.env`: the project's secrets, the one file read by the skills, the CLI and the dashboard (`envFile` in `dops.config.yml`), never printed
 - `drupal-ops-toolkit/dops.config.yml`: the URL set used by the visual skills
+- `.claude/dops/dops.sh`: how the skills run the CLI. It changes into the toolkit folder by itself, so the session stays in the project root, and puts a Node version that fits the toolkit first on the PATH
 
 and adds `drupal-ops-toolkit/`, `.claude/` and `CLAUDE.local.md` to
 `.git/info/exclude`.

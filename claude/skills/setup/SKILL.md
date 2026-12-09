@@ -37,7 +37,7 @@ disable-model-invocation: true
    Решту (`client_dir`, `chat_source`, `tracker_url`, `ticket_key_pattern`, `report_greeting`, `report_dir`, середовища) теж спитай через AskUserQuestion (до 4 питань за раз). Покажи таблицю: ключ, значення, звідки взято, впевненість.
 
 4. **Тека клієнта.** Одна на клієнта, спільна для всіх його сайтів: `client_dir` (за замовчуванням `~/work/<client>/ops`). Якщо такої ще немає, створи її з `${CLAUDE_PLUGIN_ROOT}/templates/client/` (з прихованими файлами) і зроби `git init` без remote. Якщо є (інший сайт того самого клієнта), нічого не перезаписуй, лише допиши цей проєкт у її `README.md`. Тека клієнта ніколи не всередині репозиторію проєкту чи toolkit.
-5. **Правила.** Створи `CLAUDE.local.md` у корені проєкту з `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.local.md`, замінивши `<client_dir>` на шлях (`~` лишай як є). Якщо файл уже є, лише додай рядки `@...`, яких бракує. Скажи мені: файли теки клієнта лежать поза проєктом, тож Claude Code на першій звичайній сесії спитає дозволу їх підключати; треба погодитись. До того (і в запусках без людини, де такого запиту немає) вони в контекст не потрапляють.
+5. **Правила.** Створи `CLAUDE.local.md` у корені проєкту з `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.local.md`, замінивши `<client_dir>` на шлях (`~` лишай як є). Якщо toolkit лежить не в `drupal-ops-toolkit/`, заміни й шлях у першому рядку. Якщо файл уже є, лише додай рядки `@...`, яких бракує. Скажи мені: файли теки клієнта лежать поза проєктом, тож Claude Code на першій звичайній сесії спитає дозволу їх підключати; треба погодитись. До того (і в запусках без людини, де такого запиту немає) вони в контекст не потрапляють.
 6. **Секрети.** Один файл на проєкт для всього: CLI, dashboard, `dops-ai` і skills. Якщо `env_file` не існує, створи його з `${CLAUDE_PLUGIN_ROOT}/templates/project.env.example` з правами `600`. Скажи, які ключі заповнити.
 7. **Конфіг toolkit.** Якщо `<toolkit>/dops.config.yml` немає, створи його з `<toolkit>/examples/dops.config.example.yml`. Залиш лише те, що стосується проєкту, першим рядком вкажи `envFile: <env_file>` і додай URL set для `visual_set`:
    ```yaml
@@ -51,9 +51,10 @@ disable-model-invocation: true
          paths: [/]
    ```
    Для кількох локальних сайтів зроби окремий URL set на кожен або спитай, який основний.
-8. **Залежності** (лише з моєї згоди): `npm install` і `npx playwright install chromium` у toolkit. Потрібен Node із `<toolkit>/.nvmrc`.
-9. **Дозволи** (за бажанням): запропонуй `${CLAUDE_PLUGIN_ROOT}/templates/settings.local.json` для `.claude/settings.local.json`. Якщо файл уже є, покажи різницю, а не замінюй.
-10. **Перевірка.**
+8. **Запуск CLI.** Створи `.claude/dops/dops.sh` з `${CLAUDE_PLUGIN_ROOT}/templates/dops.sh` з правами `755`: `<toolkit_abs>` — абсолютний шлях до toolkit; `<node_bin_dir>` — порожньо, якщо `node -v` задовольняє `engines.node` з `<toolkit>/package.json`, інакше тека `bin` підхожої версії (наприклад, `~/.nvm/versions/node/v<версія з .nvmrc>.*/bin`, абсолютним шляхом). У профілі `dops_cli: .claude/dops/dops.sh`. Скрипт сам переходить у теку toolkit (CLI рахує `.dops/` від поточної теки), тож сесія Claude Code після виклику лишається в корені проєкту.
+9. **Залежності** (лише з моєї згоди): `npm install` і `npx playwright install chromium` у toolkit. Потрібен Node із `<toolkit>/.nvmrc`.
+10. **Дозволи** (за бажанням): запропонуй `${CLAUDE_PLUGIN_ROOT}/templates/settings.local.json` для `.claude/settings.local.json`. Якщо файл уже є, покажи різницю, а не замінюй.
+11. **Перевірка.**
 
 - `<dops_cli> check`: немає помилок (конфіг, env-файл і його права, SSH-ключі, змінні). Попередження покажи мені.
 - `<dops_cli> targets`: середовища й production-цілі такі, як я очікую.
