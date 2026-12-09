@@ -84,8 +84,10 @@ and adds `drupal-ops-toolkit/`, `.claude/` and `CLAUDE.local.md` to
 It also creates the client workspace, one per client and shared by all of
 its sites (default `~/work/<client>/ops`, a private git repository of its
 own): people, glossary, decisions, code conventions and a folder per ticket
-with its brief and sources. `CLAUDE.local.md` imports the conventions, people
-and glossary into every session. Templates:
+with its brief and sources. A SessionStart hook of the plugin
+([hooks/client-context.sh](hooks/client-context.sh)) adds the conventions,
+people and glossary to every session of a project that has a profile, so no
+approval for files outside the project is needed. Templates:
 [templates/client/](templates/client/), [templates/brief.md](templates/brief.md).
 
 Updates: `git -C drupal-ops-toolkit pull`, then `/reload-plugins` or a new session.
