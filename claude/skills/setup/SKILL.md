@@ -50,7 +50,18 @@ disable-model-invocation: true
          baseUrl: https://<local-site>.ddev.site
          paths: [/]
    ```
-   Для кількох локальних сайтів зроби окремий URL set на кожен або спитай, який основний.
+   Для кількох локальних сайтів зроби окремий URL set на кожен або спитай, який основний. Для QA кожен URL set отримує `environments` з адресами цього сайту на кожному середовищі з `remote_test_envs` і `httpAuth` (`TEST_HTTP_USER`, `TEST_HTTP_PASS`), а `uiTests.suites` — набір `qa-<site>` на кожен сайт:
+   ```yaml
+   uiTests:
+     suites:
+       qa-<site>:
+         testDir: <client_dir абсолютним шляхом>/qa/<site>
+         baseUrl: https://<local-site>.ddev.site
+         readOnly: true
+         environments: { <env>: https://<site on env> }
+         httpAuth: { usernameEnv: TEST_HTTP_USER, passwordEnv: TEST_HTTP_PASS }
+   ```
+   Створи порожні теки `<client_dir>/qa/<site>/`. У профілі заповни `qa_env_by_branch` (яка dev-гілка деплоїться на яке тестове середовище; спитай) і `qa_viewports`.
 8. **Запуск CLI.** Створи `.claude/dops/dops.sh` з `${CLAUDE_PLUGIN_ROOT}/templates/dops.sh` з правами `755`: `<toolkit_abs>` — абсолютний шлях до toolkit; `<node_bin_dir>` — порожньо, якщо `node -v` задовольняє `engines.node` з `<toolkit>/package.json`, інакше тека `bin` підхожої версії (наприклад, `~/.nvm/versions/node/v<версія з .nvmrc>.*/bin`, абсолютним шляхом). У профілі `dops_cli: .claude/dops/dops.sh`. Скрипт сам переходить у теку toolkit (CLI рахує `.dops/` від поточної теки), тож сесія Claude Code після виклику лишається в корені проєкту. Так само створи `.claude/dops/node.sh` з `${CLAUDE_PLUGIN_ROOT}/templates/node.sh` з тим самим `<node_bin_dir>`: через нього запускаються скрипти toolkit з Playwright (`view-test-env.cjs`), яким потрібен той самий Node.
 9. **Залежності** (лише з моєї згоди): `npm install` і `npx playwright install chromium` у toolkit. Потрібен Node із `<toolkit>/.nvmrc`.
 10. **Дозволи**, щоб skills і агенти працювали без постійних запитів. Злий `${CLAUDE_PLUGIN_ROOT}/templates/settings.local.json` у `.claude/settings.local.json` проєкту: `<client_dir_abs>` — абсолютний шлях теки клієнта (правила стають `Read(//home/...)`), `<toolkit_abs>` — абсолютний шлях toolkit, `<toolkit_dir>` — `toolkit_dir` профілю. Якщо файл уже є, списки об'єднуй без дублікатів, нічого не видаляй, наявний `defaultMode` не міняй; покажи мені різницю перед записом. Що дає шаблон:

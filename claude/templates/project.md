@@ -72,3 +72,5 @@ local_checks: php -l on changed PHP files; git diff --cached --check
 ## Visual QA
 
 visual_set: local
+qa_env_by_branch: <dev branch>=<test env>, ...
+qa_viewports: desktop 1440x900, mobile 390x844
