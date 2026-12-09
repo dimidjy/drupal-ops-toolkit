@@ -61,6 +61,7 @@ theme_build:
 theme_node:
 deploy_default: drush cr
 deploy_config_import:
+deploy_form_or_view_display_import_prefix:
 deploy_task_command:
 deploy_one_site: drush --uri=<domain> <command>
 local_checks: php -l on changed PHP files; git diff --cached --check

@@ -2,7 +2,7 @@
 name: deploy-prep
 description: Підготовка тікета до деплою - зібрати гілку тікета від prod-бази зі staged-змінами для одного коміту, самостійно вирішити конфлікти, визначити що саме деплоїти (config, update hooks, drush-команди), перевірити зміни локально, якщо база сумісна, і чекати валідації перед комітом. Використовуй, коли прошу підготувати тікет або коміт до деплою.
 argument-hint: <ticket-id> [hash ...]
-allowed-tools: Read, Edit, Grep, Glob, AskUserQuestion, Bash(git status:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git branch:*), Bash(git blame:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(git rev-parse:*), Bash(git ls-tree:*), Bash(git stash list:*), Bash(git fetch:*)
+allowed-tools: Read, Edit, Grep, Glob, AskUserQuestion, Bash(git status:*), Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git branch:*), Bash(git blame:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(git rev-parse:*), Bash(git ls-tree:*), Bash(git stash list:*), Bash(git fetch:*), Bash(git switch:*), Bash(git cherry-pick:*), Bash(git add:*), Bash(git checkout:*), Bash(git stash:*), Bash(git worktree:*), Bash(ddev:*), Bash(php:*)
 ---
 
 Тікет: $ARGUMENTS
@@ -19,6 +19,7 @@ allowed-tools: Read, Edit, Grep, Glob, AskUserQuestion, Bash(git status:*), Bash
 - Ніколи без явного дозволу: push, force-push, `reset --hard`, видалення гілок, `git clean`, `git stash -u`, `updb`, `cim`, drush-команди тікета.
 - Ніколи не підключайся до віддалених серверів. Команди деплою лише записуй у звіт.
 - Гілка тікета має `<commits_per_branch>` коміт `<commit_message>`, навіть якщо вихідних комітів кілька. Його створюємо лише після моєї валідації.
+- Нові зміни до гілки тікета, яка вже є на remote: не роби `--amend` і не перебудовуй її. Додай новий коміт `<commit_message>` поверх `origin/<ticket_branch>`, щоб push пройшов без force.
 - Повернення на початкову гілку лише після валідації (крок 9) або на моє прохання. Якщо щось упало, лишайся на місці й покажи стан.
 - Конфлікти вирішуй сам за правилами кроку 5 і показуй кожне рішення у звіті.
 - Розділяй ФАКТ (з git, файлів, команд) і ГІПОТЕЗУ.
@@ -36,7 +37,9 @@ allowed-tools: Read, Edit, Grep, Glob, AskUserQuestion, Bash(git status:*), Bash
 - чи існує `<ticket_branch>` локально і на remote;
 - незакомічені зміни, окремо у файлах тікета.
 
-Постійні зміни з `<never_in_ticket>` не є причиною зупинки. Якщо у файлах тікета є незакомічені зміни, зупинись і спитай. Якщо гілка вже існує, не перезаписуй її: покажи її коміти й спитай, що робити.
+Постійні зміни з `<never_in_ticket>` не є причиною зупинки. Якщо у файлах тікета є незакомічені зміни, зупинись і спитай. Якщо гілка вже існує, не перезаписуй її: покажи її коміти й спитай, що робити. Якщо вона є на remote, пропонуй новий коміт поверх `origin/<ticket_branch>` (жорсткі правила).
+
+Якщо в індексі вже лежать зміни іншої гілки тікета, яку ще не закомічено, другу гілку збирай в окремому worktree: `git worktree add --no-track -b <ticket_branch> <шлях у scratchpad> <prod_base>`. Після коміту прибери його через `git worktree remove` (з `--force`, якщо hooks проєкту дописали туди файли).
 
 ## Крок 2. Коміти тікета
 
@@ -61,9 +64,9 @@ allowed-tools: Read, Edit, Grep, Glob, AskUserQuestion, Bash(git status:*), Bash
 1. Перевір, що в `<ddev_config_file>` відрізняється лише рядок `name`. Якщо є інші зміни, зупинись і спитай.
 2. Інші незакомічені tracked-файли сховай лише за підтвердженим списком: `git stash push -m "deploy-prep <ID>" -- <paths>`. Untracked-файли не чіпай. Якщо untracked-файл збігається з файлом гілки, зупинись.
 3. `git checkout -- <ddev_config_file>`
-4. `git switch -c <ticket_branch> <prod_base>`
+4. `git switch --no-track -c <ticket_branch> <prod_base>`. Саме в такому порядку: `-c --no-track` git читає як назву гілки `--no-track` і падає з «only one reference expected», лишаючи тебе на поточній гілці. Без `--no-track` гілка прив'язується до `<prod_base>`, і `git pull` на ній зливає prod-базу в тікет. Перед cherry-pick перевір `git branch --show-current`.
 5. Постав `name: <local_ddev_name>` у `<ddev_config_file>`.
-6. `ddev mutagen sync`, потім `ddev composer install`. Не роби `ddev restart`.
+6. `ddev mutagen sync`, потім `ddev composer install`. Не роби `ddev restart`: решта відмінностей ddev-конфігу між гілками цій схемі не потрібна.
 
 Якщо `composer install` падає на патчі, спершу перевір CRLF і чи патч відповідає версії модуля на цій гілці (див. `dops:drupal-gotchas`). Не лагодь патчі без мого прохання: повідом і зупинись.
 
@@ -92,7 +95,7 @@ git diff --cached --stat
 
 Порівняй staged-зміни з базою:
 
-- новий набір у `<config_sets>` означає часткове імпортування (`<deploy_config_import>`);
+- новий набір у `<config_sets>` означає часткове імпортування (`<deploy_config_import>`). Якщо набір містить form display або view display і в профілі є `<deploy_form_or_view_display_import_prefix>`, цей крок іде перед імпортом;
 - зміни лише в `config/install` модуля чи профілю на наявних сайтах не застосовуються: якщо окремого імпорту немає, це ризик. `<stale_config_do_not_use>` не бери за основу;
 - для мультисайту перевір, чи імпорт не перезапише відмінності окремих сайтів. Без доступу до remote зіставляй з конфігом `<local_sites>` і познач це як неповну перевірку;
 - нові `hook_update_N` або post_update означають потрібен `updb`;
@@ -135,7 +138,7 @@ git diff --cached --stat
    4. `ddev mutagen sync`, потім `ddev composer install`.
    5. Поверни свій stash за записом `deploy-prep <ID>` у `git stash list`. На конфлікті зупинись і спитай.
    6. Почисти кеш, як у кроці 7.
-   7. Переконайся: гілка початкова, у `<ddev_config_file>` змінено лише `name`, незакомічені зміни ті самі, що в кроці 1, `<local_drush> status` завантажує Drupal.
+   7. Переконайся: гілка початкова, у `<ddev_config_file>` змінено лише `name`, незакомічені зміни ті самі, що в кроці 1, `<local_drush> status --field=bootstrap` завантажує Drupal. Якщо після `composer install` бракує `web/core` (drush не знаходить `bootstrap.inc`), запусти `ddev composer install` ще раз. Файли scaffold, які змінив `composer install` на гілці тікета (`.gitattributes`, `web/.htaccess`, нові untracked у `web/`), поверни або прибери до перемикання назад.
 
 ## Крок 10. Результат (разом до ~15 рядків)
 
