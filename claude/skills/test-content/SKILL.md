@@ -26,7 +26,7 @@ argument-hint: <ticket-id> [env ...]
 
 ## Процедура
 
-1. **Спершу перевір кожне середовище** (лише читання), окремим browser context. Для швидкої перевірки входу підійде `node ${CLAUDE_PLUGIN_ROOT}/scripts/view-test-env.cjs <url>/admin/content --env <env> --login`:
+1. **Спершу перевір кожне середовище** (лише читання), окремим browser context. Для швидкої перевірки входу підійде `.claude/dops/node.sh ${CLAUDE_PLUGIN_ROOT}/scripts/view-test-env.cjs <url>/admin/content --env <env> --login`:
    - `browser.newContext({ httpCredentials: { username, password, origin } })`, відкрий `/user/login`, заповни `name` і `pass`, відправ форму;
    - перевір, що функція тікета задеплоєна;
    - відкрий форму створення потрібного типу контенту й перевір, що потрібні поля є;

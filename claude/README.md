@@ -29,7 +29,7 @@ My skills are written in Ukrainian, the language I work in. Everything they
 produce (code, commits, reports) is in English.
 
 Viewing a test environment to reproduce a bug needs no approval:
-[scripts/view-test-env.cjs](scripts/view-test-env.cjs) opens a page with
+[scripts/view-test-env.cjs](scripts/view-test-env.cjs), run through `.claude/dops/node.sh`, opens a page with
 the environment's HTTP auth (and back-office login with `--login`) from the
 env file, blocks every host outside `remote_allowed_hosts` and prints the
 status, final URL and an optional `--eval` result or screenshot. It never
@@ -85,6 +85,8 @@ Then, in Claude Code, run `/dops:setup`. It creates, all outside git:
 - `CLAUDE.local.md`: imports [rules.md](rules.md) and the profile into every session
 - `~/.config/dops/<project>.env`: the project's secrets, the one file read by the skills, the CLI and the dashboard (`envFile` in `dops.config.yml`), never printed
 - `drupal-ops-toolkit/dops.config.yml`: the URL set used by the visual skills
+- `.claude/dops/node.sh`: the same Node for toolkit scripts such as `view-test-env.cjs`
+- `.claude/settings.local.json` (merged, nothing removed): the client workspace as a working directory and allow rules for the dops skills, scripts, git reads and `ddev drush`, so skills and parallel agents run without prompts in Accept Edits mode; database and config changes and `git push` still ask, `reset --hard` and `git clean` are denied
 - `.claude/dops/dops.sh`: how the skills run the CLI. It changes into the toolkit folder by itself, so the session stays in the project root, and puts a Node version that fits the toolkit first on the PATH
 
 and adds `drupal-ops-toolkit/`, `.claude/` and `CLAUDE.local.md` to

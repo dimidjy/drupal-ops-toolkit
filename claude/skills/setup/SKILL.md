@@ -51,9 +51,13 @@ disable-model-invocation: true
          paths: [/]
    ```
    Для кількох локальних сайтів зроби окремий URL set на кожен або спитай, який основний.
-8. **Запуск CLI.** Створи `.claude/dops/dops.sh` з `${CLAUDE_PLUGIN_ROOT}/templates/dops.sh` з правами `755`: `<toolkit_abs>` — абсолютний шлях до toolkit; `<node_bin_dir>` — порожньо, якщо `node -v` задовольняє `engines.node` з `<toolkit>/package.json`, інакше тека `bin` підхожої версії (наприклад, `~/.nvm/versions/node/v<версія з .nvmrc>.*/bin`, абсолютним шляхом). У профілі `dops_cli: .claude/dops/dops.sh`. Скрипт сам переходить у теку toolkit (CLI рахує `.dops/` від поточної теки), тож сесія Claude Code після виклику лишається в корені проєкту.
+8. **Запуск CLI.** Створи `.claude/dops/dops.sh` з `${CLAUDE_PLUGIN_ROOT}/templates/dops.sh` з правами `755`: `<toolkit_abs>` — абсолютний шлях до toolkit; `<node_bin_dir>` — порожньо, якщо `node -v` задовольняє `engines.node` з `<toolkit>/package.json`, інакше тека `bin` підхожої версії (наприклад, `~/.nvm/versions/node/v<версія з .nvmrc>.*/bin`, абсолютним шляхом). У профілі `dops_cli: .claude/dops/dops.sh`. Скрипт сам переходить у теку toolkit (CLI рахує `.dops/` від поточної теки), тож сесія Claude Code після виклику лишається в корені проєкту. Так само створи `.claude/dops/node.sh` з `${CLAUDE_PLUGIN_ROOT}/templates/node.sh` з тим самим `<node_bin_dir>`: через нього запускаються скрипти toolkit з Playwright (`view-test-env.cjs`), яким потрібен той самий Node.
 9. **Залежності** (лише з моєї згоди): `npm install` і `npx playwright install chromium` у toolkit. Потрібен Node із `<toolkit>/.nvmrc`.
-10. **Дозволи** (за бажанням): запропонуй `${CLAUDE_PLUGIN_ROOT}/templates/settings.local.json` для `.claude/settings.local.json`. Якщо файл уже є, покажи різницю, а не замінюй.
+10. **Дозволи**, щоб skills і агенти працювали без постійних запитів. Злий `${CLAUDE_PLUGIN_ROOT}/templates/settings.local.json` у `.claude/settings.local.json` проєкту: `<client_dir_abs>` — абсолютний шлях теки клієнта (правила стають `Read(//home/...)`), `<toolkit_abs>` — абсолютний шлях toolkit, `<toolkit_dir>` — `toolkit_dir` профілю. Якщо файл уже є, списки об'єднуй без дублікатів, нічого не видаляй, наявний `defaultMode` не міняй; покажи мені різницю перед записом. Що дає шаблон:
+    - тека клієнта стає робочою (`additionalDirectories` і правила Read, Edit, Write), тож агенти читають бриф і джерела, а зведення пишуться без запитів;
+    - дозволені `Skill(dops:*)`, читання git, `fetch_jira.py`, перегляд тестових середовищ через `node.sh`, `dops.sh`, `ddev drush` і прості команди читання;
+    - запит (`ask`) лишається на все, що змінює базу чи конфіг (`cim`, `cset`, `updb`, `deploy`, `pmu`, `sql:drop`, імпорт бази), `git push` теж питає, заборона (`deny`) на `reset --hard` і `git clean`;
+    - `defaultMode: acceptEdits`. У VS Code режим першої сесії задає ще й налаштування розширення (Initial Permission Mode): постав там Accept Edits.
 11. **Перевірка.**
 
 - `<dops_cli> check`: немає помилок (конфіг, env-файл і його права, SSH-ключі, змінні). Попередження покажи мені.

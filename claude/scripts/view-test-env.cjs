@@ -29,6 +29,18 @@ function readProfile(file) {
   return values;
 }
 
+function findProfile() {
+  const rel = path.join('.claude', 'dops', 'project.md');
+  let dir = process.cwd();
+  for (;;) {
+    if (fs.existsSync(path.join(dir, rel))) return path.join(dir, rel);
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return path.join(__dirname, '..', '..', '..', rel);
+}
+
 function readEnvFile(file) {
   const values = {};
   if (!file || !fs.existsSync(file)) return values;
@@ -66,7 +78,7 @@ const globToRegExp = (glob) =>
 
 (async () => {
   const args = parseArgs(process.argv.slice(2));
-  const profile = readProfile(path.join(process.cwd(), '.claude', 'dops', 'project.md'));
+  const profile = readProfile(findProfile());
   const env = readEnvFile(expandHome(profile.env_file));
   const allowed = (profile.remote_allowed_hosts || '')
     .split(',')
