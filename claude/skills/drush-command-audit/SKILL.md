@@ -68,7 +68,10 @@ grep -rln "<command>" <custom_commands_dir> --include="*.php"
 
 ```bash
 grep -rn "hook_\(node\|entity\)_\(presave\|update\)" <custom_commands_dir> --include="*.module"
+grep -rnE "#\[Hook\('(node|entity|taxonomy_term|paragraph)_(presave|update)'" <custom_commands_dir> --include="*.php"
 ```
+
+Другий пошук знаходить OOP hooks (Drupal 11.1+), яких немає в `.module`.
 
 Hooks можуть змінити або заблокувати збереження (наприклад, purge кешу CDN на кожен збережений вузол).
 

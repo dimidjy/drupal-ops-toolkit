@@ -1,6 +1,6 @@
 ---
 name: drupal-gotchas
-description: Перевірені рішення типових проблем локального Drupal і ddev - зміни не видно після cr, 500 після cache rebuild, Varnish, OPcache, порядок CSS, "Cannot apply patch", часткове імпортування конфігу, Playwright і фокус. Використовуй, коли локальний Drupal поводиться дивно або перед тим, як вирішити, що виправлення не працює.
+description: Перевірені рішення типових проблем локального Drupal і ddev - зміни не видно після cr, 500 після cache rebuild, Varnish, OPcache, порядок CSS, "Cannot apply patch" і змінений патч, що не доходить на деплої, часткове імпортування конфігу, свіжий дамп, back office через Playwright і фокус. Використовуй, коли локальний Drupal поводиться дивно або перед тим, як вирішити, що виправлення не працює.
 ---
 
 # Drupal gotchas
