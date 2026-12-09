@@ -4,25 +4,26 @@ Skills I use with Claude Code on Drupal projects. They sit on top of the
 toolkit (`dops visual` for screenshots) and read everything project-specific
 from a profile file in the project, so the plugin itself stays generic.
 
-| Skill                                       | What it does                                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/dops:setup`                               | Connects a project: profile, client workspace, `CLAUDE.local.md`, git exclude, secrets file, visual URL set |
-| `dops:brief`                                | A ticket's context in the client workspace: verbatim sources and a short brief (ask, why, who decides)      |
-| `/dops:conventions`                         | How code is written in the client's projects, with example paths, into `conventions.md`                     |
-| `dops:task-history`                         | Why something behaves as it does: ticket chain, commits, verdict (bug or changed requirement)               |
-| `dops:jira-fetch`                           | Read-only Jira tickets and epics as markdown, with every comment                                            |
-| `dops:ticket-recap`                         | What a finished ticket changed, from git history, as an English report                                      |
-| `dops:drush-command-audit`                  | Risk review of a custom drush command before it runs outside local                                          |
-| `dops:deploy-prep`                          | Builds the ticket branch from the production base as one commit, resolves conflicts, lists deploy steps     |
-| `dops:task-report`                          | Chat-ready English report with a fixed shape and a Deploy info block, screenshots and a diagram             |
-| `dops:ticket-estimate`                      | Solutions and a step-by-step estimate from the ticket, history, code and the local site; chat summary       |
-| `dops:ticket-diagram`                       | Small Mermaid diagrams of what a ticket changes, rendered to PNG and checked                                |
-| `dops:prod-readonly-check`                  | Anonymous read-only look at production pages (scripts, cookies, redirects), only on explicit request        |
-| `dops:pipelines`                            | Writes pipeline and environment files by the project's rules and checks them with a dry run                 |
-| `dops:test-content`                         | Test pages and redirects on non-production environments through the back office                             |
-| `dops:qa-start`, `dops:qa-check`            | Visual baseline before a change, after capture, diff and triage                                             |
-| `/dops:ticket-start`, `/dops:ticket-finish` | Run the skills above as one flow at the start and the end of a ticket (start: brief, history, baseline)     |
-| `dops:drupal-gotchas`                       | Known fixes for caches, Varnish, patches, config imports and Playwright                                     |
+| Skill                                       | What it does                                                                                                          |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/dops:setup`                               | Connects a project: profile, client workspace, `CLAUDE.local.md`, git exclude, secrets file, visual URL set           |
+| `dops:brief`                                | A ticket's context in the client workspace: verbatim sources and a short brief (ask, why, who decides)                |
+| `/dops:conventions`                         | How code is written in the client's projects, with example paths, into `conventions.md`                               |
+| `dops:task-history`                         | Why something behaves as it does: ticket chain, commits, verdict (bug or changed requirement)                         |
+| `dops:jira-fetch`                           | Read-only Jira tickets and epics as markdown, with every comment                                                      |
+| `dops:ticket-recap`                         | What a finished ticket changed, from git history, as an English report                                                |
+| `dops:drush-command-audit`                  | Risk review of a custom drush command before it runs outside local                                                    |
+| `dops:deploy-prep`                          | Builds the ticket branch from the production base as one commit, resolves conflicts, lists deploy steps               |
+| `dops:task-report`                          | Chat-ready English report with a fixed shape and a Deploy info block, screenshots and a diagram                       |
+| `dops:ticket-triage`                        | A list of tickets at once: one read-only agent per ticket in parallel, then one summary saved to the client workspace |
+| `dops:ticket-estimate`                      | Solutions and a step-by-step estimate from the ticket, history, code and the local site; chat summary                 |
+| `dops:ticket-diagram`                       | Small Mermaid diagrams of what a ticket changes, rendered to PNG and checked                                          |
+| `dops:prod-readonly-check`                  | Anonymous read-only look at production pages (scripts, cookies, redirects), only on explicit request                  |
+| `dops:pipelines`                            | Writes pipeline and environment files by the project's rules and checks them with a dry run                           |
+| `dops:test-content`                         | Test pages and redirects on non-production environments through the back office                                       |
+| `dops:qa-start`, `dops:qa-check`            | Visual baseline before a change, after capture, diff and triage                                                       |
+| `/dops:ticket-start`, `/dops:ticket-finish` | Run the skills above as one flow at the start and the end of a ticket (start: brief, history, baseline)               |
+| `dops:drupal-gotchas`                       | Known fixes for caches, Varnish, patches, config imports and Playwright                                               |
 
 My skills are written in Ukrainian, the language I work in. Everything they
 produce (code, commits, reports) is in English.
