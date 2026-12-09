@@ -33,6 +33,7 @@ report_max_chars:
 ## Local environment
 
 local_sites:
+browser_cdp_url:
 local_drush: ddev drush @<site> <command>
 ddev_config_file: .ddev/config.yaml
 local_ddev_name:

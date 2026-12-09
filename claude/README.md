@@ -27,6 +27,14 @@ from a profile file in the project, so the plugin itself stays generic.
 My skills are written in Ukrainian, the language I work in. Everything they
 produce (code, commits, reports) is in English.
 
+Viewing a test environment to reproduce a bug needs no approval:
+[scripts/view-test-env.cjs](scripts/view-test-env.cjs) opens a page with
+the environment's HTTP auth (and back-office login with `--login`) from the
+env file, blocks every host outside `remote_allowed_hosts` and prints the
+status, final URL and an optional `--eval` result or screenshot. It never
+saves forms. With `browser_cdp_url` in the profile it uses an already
+running browser.
+
 ## Drupal knowledge
 
 Reference skills that Claude loads when the task calls for them. They are
