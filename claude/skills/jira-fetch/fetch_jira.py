@@ -13,12 +13,18 @@ Usage:
   python3 -I fetch_jira.py KEY-100 --children --out tickets/
   python3 -I fetch_jira.py KEY-123 --attachments /tmp/jira-files
   python3 -I fetch_jira.py KEY-1 KEY-2 --tasks-dir ~/work/client/ops/tasks
+  python3 -I fetch_jira.py --mine
+  python3 -I fetch_jira.py --jql "project = KEY AND updated >= -7d"
+  python3 -I fetch_jira.py --fields KEY-123
 """
 import argparse
 import base64
 import json
 import os
 import sys
+import time
+import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
@@ -27,6 +33,10 @@ from pathlib import Path
 MARK_WRAP = {"strong": "**", "em": "_", "code": "`"}
 SPRINT_FIELD = "customfield_10020"
 CONFIG = {}
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_DELAYS = (2, 4, 8, 16)
+MINE_JQL = "assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC"
+SLEEP = time.sleep
 
 
 def load_env_file(path):
@@ -80,9 +90,22 @@ def configure(env_file, profile_path):
 
 
 def request(url, accept):
+    """GET with retries on rate limits, Jira 5xx and dropped connections."""
     req = urllib.request.Request(url, method="GET", headers={
         "Accept": accept, "Authorization": f"Basic {CONFIG['auth']}"})
-    return urllib.request.urlopen(req, timeout=60)
+    for attempt, delay in enumerate((*RETRY_DELAYS, None)):
+        try:
+            return urllib.request.urlopen(req, timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_STATUS or delay is None:
+                raise
+            retry_after = e.headers.get("Retry-After", "") if e.headers else ""
+            wait = int(retry_after) if retry_after.isdigit() else delay
+        except urllib.error.URLError:
+            if delay is None:
+                raise
+            wait = delay
+        SLEEP(min(wait, 30))
 
 
 def get(path, params=None):
@@ -96,10 +119,11 @@ def download_attachments(issue, target, per_key=True):
     saved = []
     for a in issue["fields"].get("attachment") or []:
         folder.mkdir(parents=True, exist_ok=True)
-        name = Path(a.get("filename") or a["id"]).name
+        name = unicodedata.normalize("NFC", Path(a.get("filename") or a["id"]).name)
         path = folder / f"{a['id']}-{name}"
-        with request(f"{CONFIG['url']}/rest/api/3/attachment/content/{a['id']}", "*/*") as r:
-            path.write_bytes(r.read())
+        if not (path.is_file() and a.get("size") is not None and path.stat().st_size == a["size"]):
+            with request(f"{CONFIG['url']}/rest/api/3/attachment/content/{a['id']}", "*/*") as r:
+                path.write_bytes(r.read())
         saved.append(str(path))
     return saved
 
@@ -117,17 +141,37 @@ def fetch_issue(key):
     return issue
 
 
-def fetch_children(key):
-    out, start = [], 0
+def search(jql, fields="summary,issuetype,status,assignee"):
+    """All issues of a JQL query; /search/jql pages with nextPageToken, not startAt."""
+    out, token = [], None
     while True:
-        data = get("/rest/api/3/search/jql", {
-            "jql": f"parent = {key} ORDER BY key ASC",
-            "fields": "summary,issuetype,status,assignee",
-            "maxResults": 100, "startAt": start})
+        params = {"jql": jql, "fields": fields, "maxResults": 100}
+        if token:
+            params["nextPageToken"] = token
+        data = get("/rest/api/3/search/jql", params)
         out += data.get("issues", [])
-        if data.get("isLast", True) or not data.get("issues"):
+        token = data.get("nextPageToken")
+        if data.get("isLast", True) or not token or not data.get("issues"):
             return out
-        start += len(data["issues"])
+
+
+def fetch_children(key):
+    return search(f"parent = {key} ORDER BY key ASC")
+
+
+def list_fields(key):
+    """Non-empty custom fields of a ticket, to choose jira_meta_fields."""
+    issue = get(f"/rest/api/3/issue/{key}", {"expand": "names"})
+    names = issue.get("names", {})
+    rows = []
+    for field, value in issue["fields"].items():
+        if not field.startswith("customfield_") or value in (None, "", [], {}):
+            continue
+        shown = adf(value) if isinstance(value, dict) and value.get("type") == "doc" else opt(value)
+        shown = " ".join(str(shown).split())
+        if shown:
+            rows.append((names.get(field, field), field, shown[:60]))
+    return [f"{fid} | {name} | {val}" for name, fid, val in sorted(rows, key=lambda r: r[0].lower())]
 
 
 def inline(node):
@@ -284,9 +328,58 @@ def render(issue, children=None, extra_fields=()):
     return "\n".join(lines).rstrip() + "\n"
 
 
+def process(key, a):
+    if a.brief:
+        print(brief(get(f"/rest/api/3/issue/{key}", {"fields": "summary,status,assignee"})))
+        return
+    issue = fetch_issue(key)
+    children = fetch_children(key) if a.children else None
+    docs = [(key, render(issue, children, a.field))]
+    issues = [issue]
+    for c in children or []:
+        child = fetch_issue(c["key"])
+        issues.append(child)
+        docs.append((c["key"], render(child, extra_fields=a.field)))
+    if a.attachments:
+        for i in issues:
+            for path in download_attachments(i, a.attachments):
+                print(f"attachment: {path}", file=sys.stderr)
+    if a.tasks_dir:
+        for i, (k, md) in zip(issues, docs):
+            sources = Path(a.tasks_dir).expanduser() / k / "sources"
+            sources.mkdir(parents=True, exist_ok=True)
+            (sources / "jira.md").write_text(f"Fetched: {date.today().isoformat()}\n\n{md}")
+            files = download_attachments(i, sources / "attachments", per_key=False)
+            print(f"{k}: {sources / 'jira.md'}, {len(files)} attachment(s)")
+        return
+    if not a.out:
+        print("\n\n".join(md for _, md in docs))
+        return
+    for k, md in docs:
+        Path(a.out, f"{k}.md").write_text(md)
+    if children:
+        idx = [f"# {key} — {issue['fields']['summary']}", "", f"See [{key}.md]({key}.md).", "",
+               "| Key | Summary | Status | File |", "| --- | --- | --- | --- |"]
+        idx += [f"| {c['key']} | {cell(c['fields']['summary'])} | {cell(opt(c['fields'].get('status')))} "
+                f"| [{c['key']}.md]({c['key']}.md) |" for c in children]
+        Path(a.out, "README.md").write_text("\n".join(idx) + "\n")
+    print(f"{key}: wrote {len(docs)} file(s) to {a.out}")
+
+
+def failure(e):
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code} {e.reason}"
+    if isinstance(e, urllib.error.URLError):
+        return f"connection failed ({e.reason})"
+    return f"{type(e).__name__}: {e}"
+
+
 def main():
     p = argparse.ArgumentParser(description="Read-only Jira fetch to markdown.")
-    p.add_argument("keys", nargs="+")
+    p.add_argument("keys", nargs="*")
+    p.add_argument("--jql", help="list the tickets of a JQL query, one status line each")
+    p.add_argument("--mine", action="store_true", help=f"list my open tickets ({MINE_JQL})")
+    p.add_argument("--fields", metavar="KEY", help="list the non-empty custom fields of a ticket (id | name | value), to choose jira_meta_fields")
     p.add_argument("--env-file", help="file with JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN (default: env_file of the profile)")
     p.add_argument("--profile", help="dops profile with env_file and jira_meta_fields (default: .claude/dops/project.md in the current folder, a parent, or the project around the toolkit)")
     p.add_argument("--attachments", help="download every attachment to <dir>/<KEY>/")
@@ -296,47 +389,36 @@ def main():
     p.add_argument("--out", help="write <KEY>.md files (plus README.md for an epic) to this dir")
     p.add_argument("--field", action="append", default=[], help="extra rich text field to include")
     a = p.parse_args()
+    if not (a.keys or a.jql or a.mine or a.fields):
+        p.error("give ticket keys, --jql, --mine or --fields")
 
     configure(a.env_file, a.profile)
     if a.out:
         os.makedirs(a.out, exist_ok=True)
 
+    failed = []
+    if a.fields:
+        try:
+            print("\n".join(list_fields(a.fields.strip().upper())) or "no non-empty custom fields")
+        except (urllib.error.URLError, ValueError) as e:
+            failed.append(a.fields)
+            print(f"{a.fields}: failed: {failure(e)}", file=sys.stderr)
+    for jql in filter(None, (a.jql, MINE_JQL if a.mine else None)):
+        try:
+            issues = search(jql, "summary,status,assignee")
+            print("\n".join(brief(i) for i in issues) or "no tickets")
+        except (urllib.error.URLError, ValueError) as e:
+            failed.append(jql)
+            print(f"JQL failed: {failure(e)}", file=sys.stderr)
     for key in (k.strip().upper() for k in a.keys):
-        if a.brief:
-            print(brief(get(f"/rest/api/3/issue/{key}", {"fields": "summary,status,assignee"})))
-            continue
-        issue = fetch_issue(key)
-        children = fetch_children(key) if a.children else None
-        docs = [(key, render(issue, children, a.field))]
-        issues = [issue]
-        for c in children or []:
-            child = fetch_issue(c["key"])
-            issues.append(child)
-            docs.append((c["key"], render(child, extra_fields=a.field)))
-        if a.attachments:
-            for i in issues:
-                for path in download_attachments(i, a.attachments):
-                    print(f"attachment: {path}", file=sys.stderr)
-        if a.tasks_dir:
-            for i, (k, md) in zip(issues, docs):
-                sources = Path(a.tasks_dir).expanduser() / k / "sources"
-                sources.mkdir(parents=True, exist_ok=True)
-                (sources / "jira.md").write_text(f"Fetched: {date.today().isoformat()}\n\n{md}")
-                files = download_attachments(i, sources / "attachments", per_key=False)
-                print(f"{k}: {sources / 'jira.md'}, {len(files)} attachment(s)")
-            continue
-        if not a.out:
-            print("\n\n".join(md for _, md in docs))
-            continue
-        for k, md in docs:
-            Path(a.out, f"{k}.md").write_text(md)
-        if children:
-            idx = [f"# {key} — {issue['fields']['summary']}", "", f"See [{key}.md]({key}.md).", "",
-                   "| Key | Summary | Status | File |", "| --- | --- | --- | --- |"]
-            idx += [f"| {c['key']} | {cell(c['fields']['summary'])} | {cell(opt(c['fields'].get('status')))} "
-                    f"| [{c['key']}.md]({c['key']}.md) |" for c in children]
-            Path(a.out, "README.md").write_text("\n".join(idx) + "\n")
-        print(f"{key}: wrote {len(docs)} file(s) to {a.out}")
+        try:
+            process(key, a)
+        except (urllib.error.URLError, ValueError, KeyError) as e:
+            failed.append(key)
+            print(f"{key}: failed: {failure(e)}", file=sys.stderr)
+    if failed:
+        print(f"failed: {', '.join(failed)}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

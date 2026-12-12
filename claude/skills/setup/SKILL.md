@@ -34,7 +34,7 @@ disable-model-invocation: true
 
    Команди деплою (`deploy_default`, `deploy_config_import`, `deploy_form_or_view_display_import_prefix`, `deploy_task_command`, `deploy_one_site`) з коду майже ніколи не видно повністю. Збери підказки (обгортки drush у корені, README і docs модулів оновлень чи деплою, CI, `drush.services.yml`) і спитай мене, запропонувавши знайдене як варіант.
 
-   Решту (`client_dir`, `chat_source`, `tracker_url`, `ticket_key_pattern`, `report_greeting`, `report_dir`, середовища) теж спитай через AskUserQuestion (до 4 питань за раз). Покажи таблицю: ключ, значення, звідки взято, впевненість.
+   `tracker_url` бери з `JIRA_URL` в `env_file`, якщо він там уже є. Решту (`client_dir`, `chat_source`, `tracker_url`, якщо його не знайдено, `ticket_key_pattern`, `report_greeting`, `report_dir`, середовища) теж спитай через AskUserQuestion (до 4 питань за раз). Покажи таблицю: ключ, значення, звідки взято, впевненість.
 
 4. **Тека клієнта.** Одна на клієнта, спільна для всіх його сайтів: `client_dir` (за замовчуванням `~/work/<client>/ops`). Якщо такої ще немає, створи її з `${CLAUDE_PLUGIN_ROOT}/templates/client/` (з прихованими файлами) і зроби `git init` без remote. Якщо є (інший сайт того самого клієнта), нічого не перезаписуй, лише допиши цей проєкт у її `README.md`. Тека клієнта ніколи не всередині репозиторію проєкту чи toolkit.
 5. **Правила.** Створи `CLAUDE.local.md` у корені проєкту з `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.local.md`. Якщо toolkit лежить не в `drupal-ops-toolkit/`, заміни шлях у першому рядку. Якщо файл уже є, лише додай рядки `@...`, яких бракує, а рядки `@<client_dir>/...` прибери: `conventions.md`, `people.md` і `glossary.md` теки клієнта додає в кожну сесію hook плагіна (`hooks/client-context.sh`), без запиту дозволу.
@@ -76,6 +76,7 @@ disable-model-invocation: true
 - `git status --short` у проєкті: нових файлів немає.
 - `git -C <toolkit> status --short`: відстежувані файли toolkit не змінились.
 - `<dops_cli> visual capture <visual_set> --label setup-check --force` проходить без зламаних сторінок.
+- Якщо в `env_file` уже є `JIRA_*`: `python3 -I ${CLAUDE_PLUGIN_ROOT}/skills/jira-fetch/fetch_jira.py --fields <свіжий тікет>` і запропонуй мені `jira_meta_fields` з цього списку (поля, що кажуть, який сайт, середовище, клієнт чи версія). Якщо ключів ще немає, скажи, що це буде після їх заповнення.
 
 ## Результат
 

@@ -1,7 +1,7 @@
 ---
 name: jira-fetch
 description: Прочитати тікет Jira (або епік з дочірніми тікетами) у markdown - опис, усі коментарі, пов'язані тікети, вкладення, custom fields. Лише читання. Використовуй, коли таска згадує ключ тікета або посилання /browse/<KEY> і треба знати, що сказано в тікеті чи коментарях (вимоги, рішення замовника, тестові URL), статус пов'язаних тікетів, або коли прошу зберегти тікет у файл.
-argument-hint: <ticket-id> [ще ключі] [--children] [--brief] [--out dir]
+argument-hint: <ticket-id> [ще ключі] [--children] [--brief] [--out dir] | --mine | --jql "<запит>"
 allowed-tools: Bash, Read, Grep, Glob
 ---
 
@@ -30,6 +30,9 @@ python3 -I $S KEY-1 KEY-2 KEY-3 --brief
 python3 -I $S KEY-100 --children --out <jira_dump_dir>
 python3 -I $S KEY-123 --field customfield_10250
 python3 -I $S KEY-123 --attachments <scratchpad>/jira-files
+python3 -I $S --mine
+python3 -I $S --jql "project = KEY AND updated >= -7d"
+python3 -I $S --fields KEY-123
 ```
 
 - `--brief`: рядок `KEY | status | assignee | summary` на кожен тікет.
@@ -37,7 +40,11 @@ python3 -I $S KEY-123 --attachments <scratchpad>/jira-files
 - `--field`: додатково показати rich text custom field.
 - `--attachments <dir>`: завантажити всі вкладення в `<dir>/<KEY>/` (скріни з тікета відкривай через Read).
 - `--tasks-dir <client_dir>/tasks`: для кожного тікета записати `<KEY>/sources/jira.md` (з датою вивантаження) і його вкладення в `<KEY>/sources/attachments/`.
+- `--mine`: мої відкриті тікети (виконавець — я), рядок `--brief` на кожен. «Мої тікети» — це `--mine` плюс коміти з моїм автором (`git log --all --author=<git user.email>`), а не дошка triage.
+- `--jql "<запит>"`: тікети за будь-яким JQL, рядок `--brief` на кожен. Внутрішні функції скрипта для цього не імпортуй.
+- `--fields KEY`: непорожні custom fields тікета (`id | назва | значення`), щоб вибрати `jira_meta_fields`.
 - Метадані custom fields для таблиці беруться з `jira_meta_fields` профілю.
+- Помилки 429 і 5xx скрипт повторює сам (до 5 спроб). Тікет, що так і не завантажився, він називає в stderr і переходить до наступного (код виходу 1). Свої цикли повторів не пиши. Уже завантажені вкладення того самого розміру вдруге не завантажуються.
 
 ## Куди писати
 
