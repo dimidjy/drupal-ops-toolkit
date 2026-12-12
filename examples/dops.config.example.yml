@@ -107,7 +107,7 @@ pipelines:
         run: vendor/bin/drush {alias} cex -y
 
 visual:
-  outputDir: .dops/visual
+  outputDir: .dops/visual # relative to this file
   viewport: { width: 1440, height: 900 }
   threshold: 0.1 # per-pixel colour tolerance
   maxDiffRatio: 0.001 # page counts as changed above 0.1 % differing pixels
@@ -129,7 +129,7 @@ visual:
         passwordEnv: TEST_HTTP_PASS
 
 uiTests:
-  outputDir: .dops/ui-tests
+  outputDir: .dops/ui-tests # relative to this file
   suites:
     smoke:
       testDir: examples/ui-tests/smoke

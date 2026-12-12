@@ -57,6 +57,17 @@ targets:
   });
 });
 
+describe('loadConfig output folders', () => {
+  it('puts .dops/ next to the config file, whatever the current folder', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dops-outdir-'));
+    await writeFile(join(dir, 'dops.config.yml'), 'db:\n  outputDir: /srv/dumps\n');
+    const loaded = await loadConfig(join(dir, 'dops.config.yml'), {});
+    expect(loaded.visual.outputDir).toBe(join(dir, '.dops', 'visual'));
+    expect(loaded.uiTests.outputDir).toBe(join(dir, '.dops', 'ui-tests'));
+    expect(loaded.db.outputDir).toBe('/srv/dumps');
+  });
+});
+
 /**
  * Writes a project folder: the main config plus files under it.
  *

@@ -219,7 +219,27 @@ export async function loadConfig(file = DEFAULT_CONFIG_FILE, env = process.env) 
   const raw = parse(source) ?? {};
   if (!isRecord(raw)) throw new ConfigError(`${file} must contain a YAML mapping`);
   await loadProjectEnv(raw, dirname(file), env);
-  return validateConfig(await mergeConfigDirs(raw, dirname(file)), env);
+  const config = validateConfig(await mergeConfigDirs(raw, dirname(file)), env);
+  return resolveOutputDirs(config, dirname(resolve(file)));
+}
+
+/**
+ * Makes the output folders absolute, relative to the config file, so one
+ * toolkit can serve several projects, each with its own config and `.dops/`.
+ *
+ * @param {import('./schema.js').Config} config
+ * @param {string} baseDir
+ * @returns {import('./schema.js').Config}
+ */
+function resolveOutputDirs(config, baseDir) {
+  /** @param {string} dir */
+  const at = (dir) => resolve(baseDir, expandHome(dir));
+  return {
+    ...config,
+    visual: { ...config.visual, outputDir: at(config.visual.outputDir) },
+    uiTests: { ...config.uiTests, outputDir: at(config.uiTests.outputDir) },
+    db: { ...config.db, outputDir: at(config.db.outputDir) },
+  };
 }
 
 /**
