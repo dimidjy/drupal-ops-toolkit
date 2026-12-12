@@ -67,7 +67,7 @@ disable-model-invocation: true
 10. **Дозволи**, щоб skills і агенти працювали без постійних запитів. Злий `${CLAUDE_PLUGIN_ROOT}/templates/settings.local.json` у `.claude/settings.local.json` проєкту: `<client_dir_abs>` — абсолютний шлях теки клієнта (правила стають `Read(//home/...)`), `<toolkit_abs>` — абсолютний шлях toolkit, `<toolkit_dir>` — `toolkit_dir` профілю. Якщо файл уже є, списки об'єднуй без дублікатів, нічого не видаляй, наявний `defaultMode` не міняй; покажи мені різницю перед записом. Що дає шаблон:
     - тека клієнта стає робочою (`additionalDirectories` і правила Read, Edit, Write), тож агенти читають бриф і джерела, а зведення пишуться без запитів;
     - дозволені `Skill(dops:*)`, читання git, `fetch_jira.py`, перегляд тестових середовищ через `node.sh`, `dops.sh`, `ddev drush` і прості команди читання;
-    - запит (`ask`) лишається на все, що змінює базу чи конфіг (`cim`, `cset`, `updb`, `deploy`, `pmu`, `sql:drop`, імпорт бази), `git push` теж питає, заборона (`deny`) на `reset --hard` і `git clean`;
+    - запит лишається на все, що змінює базу чи конфіг (`cim`, `cset`, `updb`, `deploy`, `pmu`, `sql:drop`, `sqlq` із записом, імпорт бази). Це робить hook плагіна `hooks/drush-guard.py`: він читає саму підкоманду drush, тож читання на кшталт `sqlq "... JOIN x si ..."` чи `updatedb:status` не питає. Правила `Bash(*drush* ...)` і `Bash(*ddev ...*)` зі старої версії шаблону запропонуй мені прибрати, бо вони ловлять і такі команди. `git push` питає (`ask`), заборона (`deny`) на `reset --hard` і `git clean`;
     - `defaultMode: acceptEdits`. У VS Code режим першої сесії задає ще й налаштування розширення (Initial Permission Mode): постав там Accept Edits.
 11. **Перевірка.**
 

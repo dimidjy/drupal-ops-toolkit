@@ -52,32 +52,7 @@
       "Bash(date:*)",
       "Bash(mkdir -p:*)"
     ],
-    "ask": [
-      "Bash(git push:*)",
-      "Bash(*drush* cim*)",
-      "Bash(*drush* config:import*)",
-      "Bash(*drush* cset*)",
-      "Bash(*drush* config:set*)",
-      "Bash(*drush* cdel*)",
-      "Bash(*drush* config:delete*)",
-      "Bash(*drush* updb*)",
-      "Bash(*drush* updatedb*)",
-      "Bash(*drush* deploy*)",
-      "Bash(*drush* sql:drop*)",
-      "Bash(*drush* sql-drop*)",
-      "Bash(*drush* sql:cli*)",
-      "Bash(*drush* sqlc*)",
-      "Bash(*drush* si*)",
-      "Bash(*drush* site:install*)",
-      "Bash(*drush* pmu*)",
-      "Bash(*drush* pm:uninstall*)",
-      "Bash(*drush* en *)",
-      "Bash(*drush* entity:delete*)",
-      "Bash(*drush* edel*)",
-      "Bash(*ddev import-db*)",
-      "Bash(*ddev delete*)",
-      "Bash(*ddev snapshot restore*)"
-    ],
+    "ask": ["Bash(git push:*)"],
     "deny": ["Bash(git reset --hard:*)", "Bash(git clean:*)"]
   }
 }
