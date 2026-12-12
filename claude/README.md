@@ -98,7 +98,9 @@ own): people, glossary, decisions, code conventions and a folder per ticket
 with its brief and sources. A SessionStart hook of the plugin
 ([hooks/client-context.sh](hooks/client-context.sh)) adds the conventions,
 people and glossary to every session of a project that has a profile, so no
-approval for files outside the project is needed. Templates:
+approval for files outside the project is needed. Claude Code keeps only about
+10 000 characters of a session-start hook in the context, so the hook adds the
+files in that order while they fit in 9.4 KB and names the rest with their path. Templates:
 [templates/client/](templates/client/), [templates/brief.md](templates/brief.md).
 
 Updates: `git -C drupal-ops-toolkit pull`, then `/reload-plugins` or a new session.
