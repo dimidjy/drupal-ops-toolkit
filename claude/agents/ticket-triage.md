@@ -19,7 +19,9 @@ tools: Read, Grep, Glob, Bash
 ## Кроки
 
 1. **Тікет.** Прочитай `sources/jira.md` повністю, усі коментарі, найновіший останнім: рішення в коментарях важливіші за опис. Відкрий вкладення-зображення (Read). Для пов'язаних і згаданих ключів: `python3 -I <toolkit_dir>/claude/skills/jira-fetch/fetch_jira.py <KEY> ... --brief` із кореня проєкту.
-2. **Git.** Пошук ключа на кожній гілці з `dev_branch` і на `prod_base` (`git log <гілка> --oneline -i --grep=<KEY>`), гілка тікета (`git branch -a --list '*<KEY>*'`). Визнач: код є / де він (dev, гілка тікета, prod) / чи зливається гілка тікета з prod без конфліктів (`git merge-tree`).
+2. **Git.** Remotes уже оновив оркестратор (час у промпті), сам `git fetch` не запускай. Пошук ключа на кожній гілці з `dev_branch` і на `prod_base` (`git log <гілка> --oneline -i --grep=<KEY>`), гілка тікета (`git branch -a --list '*<KEY>*'`). Визнач, чи код є і де він (dev, гілка тікета, prod):
+   - **Чи вже в prod.** Релізи часто йдуть одним скваш- чи cherry-pick-комітом з іншим хешем, тож `git branch --contains` і `git log <prod_base> -- <path>` тут нічого не доводять. Перевіряй вміст: `sh <toolkit_dir>/claude/scripts/git-check.sh in-prod <prod_base> <hash> ...` (`in-prod`, `not-in-prod` або `changed-since`: тоді звір файл через `git show <prod_base>:<path>`). Без перевірки вмісту пиши «in prod: unverified».
+   - **Чи зливається гілка тікета з prod:** `sh <toolkit_dir>/claude/scripts/git-check.sh merges <prod_base> <branch>` (`clean` або `conflicts: <files>`). `git merge-tree --write-tree` потребує git 2.38+, не використовуй його.
 3. **Код.** Знайди, де живе функція з тікета, і перевір, чи вимоги тікета вже виконані в коді. Звір кожну вимогу окремо.
 4. **Жива поведінка**, лише якщо без неї висновок буде вгадуванням: локально на `local_sites`, інакше перегляд тестового середовища.
 

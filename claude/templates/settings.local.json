@@ -28,6 +28,8 @@
       "Bash(.claude/dops/dops.sh:*)",
       "Bash(.claude/dops/node.sh <toolkit_abs>/claude/scripts/view-test-env.cjs:*)",
       "Bash(.claude/dops/node.sh <toolkit_dir>/claude/scripts/view-test-env.cjs:*)",
+      "Bash(sh <toolkit_abs>/claude/scripts/git-check.sh:*)",
+      "Bash(sh <toolkit_dir>/claude/scripts/git-check.sh:*)",
       "Bash(ddev describe:*)",
       "Bash(ddev drush:*)",
       "Bash(ddev mutagen sync:*)",
