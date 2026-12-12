@@ -62,35 +62,45 @@ third-party, copied unchanged; sources and licenses are in
 Their examples use other hosting (Pantheon, Acquia) and remote commands. The
 project profile and [rules.md](rules.md) win over them.
 
-## Install in a project
+## Install
 
-The toolkit is cloned once per project, next to the code, and kept out of the
-project's git:
+One clone of the toolkit per machine, outside your projects; every project
+uses it through the plugin and keeps its own settings:
+
+```bash
+git clone https://github.com/dimidjy/drupal-ops-toolkit.git ~/tools/drupal-ops-toolkit
+cd ~/tools/drupal-ops-toolkit && npm install && npx playwright install chromium
+claude plugin marketplace add ~/tools/drupal-ops-toolkit
+```
+
+Claude Code loads the plugin straight from that folder, so `git pull` there
+and `/reload-plugins` (or a new session) update every project. In each
+project:
 
 ```bash
 cd ~/projects/<project>
-git clone https://github.com/dimidjy/drupal-ops-toolkit.git
-claude plugin marketplace add ./drupal-ops-toolkit
 claude plugin install dops@drupal-ops-toolkit --scope local
 ```
 
-With DDEV in Mutagen mode the whole project folder is synced into the web
-container, the toolkit and its `node_modules` included (about 15k files). If
-that is too much, clone the toolkit outside the project and pass its path to
-`/dops:setup`; Claude Code then asks once before it loads `rules.md` from there.
-
-Then, in Claude Code, run `/dops:setup`. It creates, all outside git:
+Then, in a new Claude Code session, run `/dops:setup`. It creates, all outside git:
 
 - `.claude/dops/project.md`: the project profile (tracker, branches, deploy commands, local sites)
-- `CLAUDE.local.md`: imports [rules.md](rules.md) and the profile into every session
+- `CLAUDE.local.md`: imports the profile into every session
 - `~/.config/dops/<project>.env`: the project's secrets, the one file read by the skills, the CLI and the dashboard (`envFile` in `dops.config.yml`), never printed
-- `drupal-ops-toolkit/dops.config.yml`: the URL set used by the visual skills
+- `.claude/dops/dops.config.yml`: the CLI config with the URL sets used by the visual skills; `pipelines/` and `environments/` sit next to it, and the CLI keeps its screenshots, test runs and dumps in `.claude/dops/.dops/`
+- `.claude/dops/dops.sh`: how the skills run the CLI. It works in `.claude/dops/` and puts a Node version that fits the toolkit first on the PATH, so the session stays in the project root
 - `.claude/dops/node.sh`: the same Node for toolkit scripts such as `view-test-env.cjs`
-- `.claude/settings.local.json` (merged, nothing removed): the client workspace as a working directory and allow rules for the dops skills, scripts, git reads and `ddev drush`, so skills and parallel agents run without prompts in Accept Edits mode; database and config changes and `git push` still ask, `reset --hard` and `git clean` are denied
-- `.claude/dops/dops.sh`: how the skills run the CLI. It changes into the toolkit folder by itself, so the session stays in the project root, and puts a Node version that fits the toolkit first on the PATH
+- `.claude/settings.local.json` (merged, nothing removed): the client workspace as a working directory and allow rules for the dops skills, scripts, git reads and `ddev drush`, so skills and parallel agents run without prompts in Accept Edits mode; `git push` asks, `reset --hard` and `git clean` are denied
 
-and adds `drupal-ops-toolkit/`, `.claude/` and `CLAUDE.local.md` to
-`.git/info/exclude`.
+and adds `.claude/` and `CLAUDE.local.md` to `.git/info/exclude`. The working
+rules ([rules.md](rules.md)) come from a session-start hook of the plugin
+([hooks/rules.sh](hooks/rules.sh)) in every project with a profile.
+
+Moving from a toolkit cloned inside a project (`<project>/drupal-ops-toolkit/`):
+move the clone out, point the marketplace at the new folder
+(`claude plugin marketplace remove drupal-ops-toolkit`, then `add` with the new
+path), and run `/dops:setup` again. It moves the project's `dops.config.yml`,
+`pipelines/` and `environments/` from the old clone into `.claude/dops/`.
 
 It also creates the client workspace, one per client and shared by all of
 its sites (default `~/work/<client>/ops`, a private git repository of its
@@ -107,7 +117,7 @@ the actual drush subcommand, so read-only commands are not caught by a
 substring the way permission globs like `Bash(*drush* si*)` were. Templates:
 [templates/client/](templates/client/), [templates/brief.md](templates/brief.md).
 
-Updates: `git -C drupal-ops-toolkit pull`, then `/reload-plugins` or a new session.
+Updates: `git -C ~/tools/drupal-ops-toolkit pull`, then `/reload-plugins` or a new session.
 
 ## Rules for this folder
 

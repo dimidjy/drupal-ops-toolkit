@@ -3,11 +3,12 @@
 Format: `key: value`, one per line. Leave a value empty when it does not apply.
 This file lives in the project (`.claude/dops/project.md`), never in the toolkit.
 `dev_branch` may list several branches, comma-separated, the main one first.
+`toolkit_dir` is the absolute path of the toolkit clone, one per machine, outside the project.
 
 ## Project
 
 project_name:
-toolkit_dir: drupal-ops-toolkit
+toolkit_dir:
 dops_cli: .claude/dops/dops.sh
 env_file: ~/.config/dops/<project>.env
 output_language: en
@@ -52,7 +53,7 @@ dev_branch:
 ticket_branch: release/<TICKET-ID>
 commit_message: Release <TICKET-ID>
 commits_per_branch: 1
-never_in_ticket: .ddev/config.yaml, drupal-ops-toolkit/, .claude/, CLAUDE.local.md
+never_in_ticket: .ddev/config.yaml, .claude/, CLAUDE.local.md
 exclude_from_ticket_commits: merge commits, release commits, stash commits (index on / untracked files on / WIP on)
 custom_commands_dir: web/modules/custom
 task_commands:

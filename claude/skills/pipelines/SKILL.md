@@ -9,15 +9,15 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
 
 # Pipelines і середовища
 
-Файли лежать поруч із `dops.config.yml` toolkit (`<toolkit_dir>` з профілю `.claude/dops/project.md`):
+Файли лежать у проєкті, поруч із конфігом CLI (`dops_cli` з профілю `.claude/dops/project.md` запускає CLI в цій теці):
 
 ```text
-<toolkit_dir>/dops.config.yml   sites, params, visual, uiTests
-<toolkit_dir>/environments/     одне середовище на файл
-<toolkit_dir>/pipelines/        один pipeline на файл
+.claude/dops/dops.config.yml   sites, params, visual, uiTests
+.claude/dops/environments/     одне середовище на файл
+.claude/dops/pipelines/        один pipeline на файл
 ```
 
-Обидві папки ігноруються git toolkit. Після роботи перевір `git -C <toolkit_dir> status --short`: файлів проєкту там бути не повинно.
+`.claude/` виключена з git проєкту. Після роботи перевір `git status --short` проєкту і `git -C <toolkit_dir> status --short`: нових файлів там бути не повинно.
 
 ## Правила
 

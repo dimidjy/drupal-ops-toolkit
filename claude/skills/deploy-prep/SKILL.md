@@ -63,6 +63,8 @@ allowed-tools: Read, Edit, Grep, Glob, AskUserQuestion, Bash(git status:*), Bash
 
 ## Крок 4. Перемикання
 
+Кроки з `name` (1, 3, 5 тут і 2.1, 2.3 у кроці 9) лише якщо git відстежує `<ddev_config_file>` (`git ls-files --error-unmatch <ddev_config_file>`). Якщо ім'я задане в ігнорованому файлі (`.ddev/config.local.yaml` тощо), перемикання гілок його не чіпає: ці кроки пропусти, а `.ddev/config.yaml` не правиш.
+
 1. Перевір, що в `<ddev_config_file>` відрізняється лише рядок `name`. Якщо є інші зміни, зупинись і спитай.
 2. Інші незакомічені tracked-файли сховай лише за підтвердженим списком: `git stash push -m "deploy-prep <ID>" -- <paths>`. Untracked-файли не чіпай. Якщо untracked-файл збігається з файлом гілки, зупинись.
 3. `git checkout -- <ddev_config_file>`
@@ -140,7 +142,7 @@ git diff --cached --stat
    4. `ddev mutagen sync`, потім `ddev composer install`.
    5. Поверни свій stash за записом `deploy-prep <ID>` у `git stash list`. На конфлікті зупинись і спитай.
    6. Почисти кеш, як у кроці 7.
-   7. Переконайся: гілка початкова, у `<ddev_config_file>` змінено лише `name`, незакомічені зміни ті самі, що в кроці 1, `<local_drush> status --field=bootstrap` завантажує Drupal. Якщо після `composer install` бракує `web/core` (drush не знаходить `bootstrap.inc`), запусти `ddev composer install` ще раз. Файли scaffold, які змінив `composer install` на гілці тікета (`.gitattributes`, `web/.htaccess`, нові untracked у `web/`), поверни або прибери до перемикання назад.
+   7. Переконайся: гілка початкова, у `<ddev_config_file>` змінено лише `name` (якщо він відстежується), незакомічені зміни ті самі, що в кроці 1, `<local_drush> status --field=bootstrap` завантажує Drupal. Якщо після `composer install` бракує `web/core` (drush не знаходить `bootstrap.inc`), запусти `ddev composer install` ще раз. Файли scaffold, які змінив `composer install` на гілці тікета (`.gitattributes`, `web/.htaccess`, нові untracked у `web/`), поверни або прибери до перемикання назад.
 
 ## Крок 10. Результат (разом до ~15 рядків)
 

@@ -362,8 +362,9 @@ chat-ready reports. Project values live in a profile file inside the project,
 never in this repository.
 
 ```bash
-claude plugin marketplace add ./drupal-ops-toolkit
-claude plugin install dops@drupal-ops-toolkit --scope local
+claude plugin marketplace add ~/tools/drupal-ops-toolkit      # once per machine
+cd ~/projects/<project>
+claude plugin install dops@drupal-ops-toolkit --scope local   # once per project
 ```
 
 See [claude/README.md](claude/README.md).
@@ -371,7 +372,7 @@ See [claude/README.md](claude/README.md).
 ## Development
 
 ```bash
-npm run check              # eslint + tsc --checkJs + vitest
+npm run check              # eslint + tsc --checkJs + vitest + plugin script tests (Python)
 npm run format:check
 npm run build              # dashboard
 npm run test:integration   # Docker: a real sshd bastion and target, pipeline and dump through the tunnel

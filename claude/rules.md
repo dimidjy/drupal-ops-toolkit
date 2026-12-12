@@ -1,6 +1,6 @@
 # Правила роботи
 
-Підключаються в проєкті через `CLAUDE.local.md` (`@drupal-ops-toolkit/claude/rules.md`).
+Hook плагіна (`hooks/rules.sh`) додає їх у кожну сесію проєкту з профілем dops. Агенти читають їх із `<toolkit_dir>/claude/rules.md`.
 
 ## Мови
 

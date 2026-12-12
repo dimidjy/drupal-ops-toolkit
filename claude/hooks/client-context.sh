@@ -1,6 +1,7 @@
 #!/bin/sh
-# Claude Code keeps SessionStart output in the context only up to about
-# 10 000 characters (9.4 KB passed, 11 KB was cut to a 2 KB preview). Files
+# Claude Code keeps a SessionStart hook's output in the context only up to
+# about 10 000 characters; more is cut to a 2 KB preview. The budget counts
+# bytes, which leaves a margin for Cyrillic and other non-ASCII text. Files
 # are added in priority order while they fit; the rest are named with their
 # path so the session reads them when it needs them.
 budget=${DOPS_CONTEXT_BUDGET:-9400}
